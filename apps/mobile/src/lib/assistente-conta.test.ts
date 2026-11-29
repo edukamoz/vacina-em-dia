@@ -467,4 +467,70 @@ describe('ações com confirmação', () => {
     ]);
     expect(chamadas).toEqual([]);
   });
+
+  const pessoa = (id: string, name: string): MemberResponse => ({ ...MARIA, id, name });
+
+  test.each([
+    ['Luiz', 'Luis'],
+    ['Hellen', 'Helen'],
+    ['Matheus', 'Mateus'],
+    ['Sophia', 'Sofia'],
+    ['Kauã', 'Cauã'],
+    ['Izabella', 'Isabela'],
+  ])('CT-ASS-32: "%s" cadastrado é achado quando a fala escreve "%s"', (cadastro, falado) => {
+    const membro = pessoa('m-9', cadastro);
+    expect(
+      pessoasCitadas(`a ${falado} tomou a BCG`, entidades({ names: [falado] }), [membro, JOAO]),
+    ).toEqual([membro]);
+  });
+
+  test('CT-ASS-33: grafia igual vale antes da parecida, e palavra curta solta não casa', () => {
+    const luis = pessoa('m-8', 'Luis');
+    const luiz = pessoa('m-9', 'Luiz');
+    expect(pessoasCitadas('o Luiz tomou', undefined, [luis, luiz])).toEqual([luiz]);
+    expect(pessoasCitadas('ela tomou a BCG', undefined, [pessoa('m-7', 'Ella')])).toEqual([]);
+  });
+
+  test('CT-ASS-34: primeiro nome repetido é desempatado pelo segundo', () => {
+    const clara = pessoa('m-5', 'Ana Clara');
+    const julia = pessoa('m-6', 'Ana Julia');
+    expect(pessoasCitadas('a ana julia tomou', undefined, [clara, julia])).toEqual([julia]);
+    expect(pessoasCitadas('a ana tomou', undefined, [clara, julia])).toEqual([clara, julia]);
+  });
+
+  test('CT-ASS-35: grafia diferente aparece na confirmação, antes de gravar', async () => {
+    const { perguntar, chamadas } = montar({
+      membros: [{ ...MARIA, name: 'Hellen' }],
+      doses: TODAS,
+    });
+    const r = await perguntar('acao_registrar_dose', 'a Helen tomou a BCG hoje', {
+      vaccines: ['BCG'],
+      names: ['Helen'],
+      relativeDay: 'today',
+    });
+    expect(r.texto).toMatch(/^Entendi que é Hellen\. Posso marcar BCG/);
+    expect(chamadas).toEqual([]);
+  });
+
+  test('CT-ASS-36: nome que não é da família nunca vira a única pessoa cadastrada', async () => {
+    const { perguntar, chamadas } = montar({ membros: [MARIA], doses: TODAS });
+    const r = await perguntar('acao_registrar_dose', 'o Pedro tomou a BCG hoje', {
+      vaccines: ['BCG'],
+      names: ['Pedro'],
+      relativeDay: 'today',
+    });
+    expect(r.texto).toMatch(/Não achei Pedro na sua família/);
+    expect(r.passos?.map((p) => p.rotulo)).toEqual(['Maria']);
+    expect(chamadas).toEqual([]);
+  });
+
+  test('CT-ASS-37: adicionar nome parecido com um já cadastrado avisa antes de confirmar', async () => {
+    const { perguntar, chamadas } = montar({ membros: [{ ...MARIA, name: 'Luiz' }] });
+    const r = await perguntar('acao_adicionar_pessoa', 'adicionar Luis nascido em 10/02/2020', {
+      names: ['Luis'],
+      dates: ['2020-02-10'],
+    });
+    expect(r.texto).toMatch(/Atenção: já existe Luiz na sua família/);
+    expect(chamadas).toEqual([]);
+  });
 });

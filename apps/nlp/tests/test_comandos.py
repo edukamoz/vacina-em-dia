@@ -212,3 +212,39 @@ def test_ct_nlp_192_data_citada_e_nao_entendida_e_sinalizada(texto):
 )
 def test_ct_nlp_193_frase_sem_data_confusa_nao_e_sinalizada(texto):
     assert date_is_unclear(texto) is False
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("adiciona minha filha ana clara nascida em 10/02/2020", ["Ana Clara"]),
+        ("adicionar joao pedro da silva nascido em 10/02/2020", ["Joao Pedro da Silva"]),
+        ("cadastrar o meu filho davi lucca", ["Davi Lucca"]),
+        ("Adicionar Maria eduarda, nascida em 10/02/2020", ["Maria Eduarda"]),
+        ("adicionar marco antonio", ["Marco Antonio"]),
+        ("adiciona a maria na familia", ["Maria"]),
+        ("adicionar ana de 2 anos", ["Ana"]),
+        ("adicionar ana dez de fevereiro de 2020", ["Ana"]),
+        ("adicionar ana por favor", ["Ana"]),
+        ("cadastrar maria como minha filha", ["Maria"]),
+        ("adicionar ana e bia", ["Ana"]),
+        ("adicionar uma pessoa nova na familia", []),
+        ("como adicionar doses fotografando o cartão", []),
+        ("adicionar vacina", []),
+    ],
+)
+def test_ct_nlp_210_nome_composto_mesmo_em_minusculas(texto, esperado):
+    assert extract_names(texto) == esperado
+
+
+@pytest.mark.parametrize(
+    ("pergunta", "intencao"),
+    [
+        ("agendar para próxima segunda a gripe da Ana", "acao_agendar_dose"),
+        ("Agende a BCG da Maria para semana que vem", "acao_agendar_dose"),
+        ("quero agendar a gripe do João para sexta-feira", "acao_agendar_dose"),
+        ("qual a próxima vacina da Ana", "conta_proxima_dose"),
+    ],
+)
+def test_ct_nlp_211_pedido_de_agendar_nao_vira_consulta(service, pergunta, intencao):
+    assert service.chatbot.reply(pergunta).intent == intencao
