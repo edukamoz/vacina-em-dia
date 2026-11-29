@@ -8,7 +8,7 @@
     },
     "saudacao": {
       "origin": "app",
-      "text": "Olá! Eu sou o assistente do Vacina em Dia. Posso explicar como usar o aplicativo e contar o que diz o Calendário Nacional de Vacinação, por exemplo: para que serve uma vacina e em que idade ela é indicada.",
+      "text": "Olá! Eu sou o assistente do Vacina em Dia. Tiro dúvidas sobre o aplicativo e o Calendário Nacional de Vacinação e também faço tarefas para você: adicionar pessoas, registrar e agendar vacinas e abrir telas. Toque em \"O que você faz?\" para ver exemplos.",
       "suggestions": ["O que você faz?", "Para que serve a BCG?", "O que significa dose atrasada?"]
     },
     "despedida_agradecimento": {
@@ -18,12 +18,18 @@
     },
     "ajuda_o_que_faz": {
       "origin": "app",
-      "text": "Eu respondo dúvidas sobre o aplicativo (cadastrar pessoas, registrar e agendar doses, ver o histórico, excluir seus dados) e sobre o Calendário Nacional de Vacinação (para que serve cada vacina, em que idade é indicada e quais vacinas cada fase da vida tem). Você pode escrever ou falar. Eu não dou orientação médica: para isso, procure um profissional de saúde.",
+      "text": "Além de tirar dúvidas, eu faço tarefas para você aqui no aplicativo. É só pedir, escrevendo ou falando:\n• adicionar uma pessoa: \"adicionar a Maria nascida em 10/02/2020\"\n• registrar uma vacina já tomada: \"a Maria tomou a BCG hoje\"\n• agendar uma vacina: \"agendar a gripe da Maria para amanhã\"\n• abrir uma tela: \"abrir o histórico\"\n• olhar a sua conta: \"tenho vacina atrasada?\"\nAntes de gravar qualquer coisa, peço a sua confirmação. Editar e excluir eu ainda não faço: posso abrir a tela para você fazer isso.\nTambém explico como usar o aplicativo e o que diz o Calendário Nacional de Vacinação. Não dou orientação médica: para isso, procure um profissional de saúde.",
       "suggestions": [
-        "Como cadastro uma pessoa?",
-        "Quais vacinas a criança deve tomar?",
-        "Como registro que tomei a vacina?"
+        "Adicionar uma pessoa",
+        "Tenho vacina atrasada?",
+        "Abrir o histórico",
+        "Quais vacinas a criança deve tomar?"
       ]
+    },
+    "editar_ou_excluir": {
+      "origin": "app",
+      "text": "Editar e excluir eu ainda não faço pela conversa, para nada ser mudado ou apagado por engano. Posso abrir a tela Família: no cartão da pessoa, toque em \"Editar\" para corrigir o nome ou a data de nascimento. Para tirar alguém, toque em \"Editar\" e depois em \"Excluir\": as vacinas dessa pessoa também são apagadas.",
+      "suggestions": ["Abrir a família", "O que você faz?"]
     },
     "como_adicionar_pessoa": {
       "origin": "app",
