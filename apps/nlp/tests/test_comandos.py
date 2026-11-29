@@ -2,6 +2,7 @@ import pytest
 
 from vacina_nlp.chatbot import COMMAND_OF_HOWTO, HOWTO_OF_COMMAND
 from vacina_nlp.entities import (
+    date_is_unclear,
     detect_screen,
     extract_dates,
     extract_names,
@@ -106,6 +107,7 @@ def test_ct_nlp_176_comando_devolve_as_entidades_e_nao_dados_da_conta(service):
         "names": ["João"],
         "dates": ["2026-11-05"],
         "relativeDay": None,
+        "dateUnclear": False,
         "screen": None,
     }
     assert resposta.source["name"]
@@ -127,3 +129,86 @@ def test_ct_nlp_179_toda_intencao_nova_tem_resposta_curada_com_fonte(service):
     for intencao in service.chatbot._responses["responses"]:
         entrada = service.chatbot._responses["responses"][intencao]
         assert entrada["text"] and entrada["origin"] in {"app", "calendario"}
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("agendar para dez de novembro", ["--11-10"]),
+        ("tomou no primeiro de março de 2025", ["2025-03-01"]),
+        ("tomou em 1º de março de 2025", ["2025-03-01"]),
+        ("nascida em 10 de fevereiro de dois mil e vinte", ["2020-02-10"]),
+        ("em vinte e três de maio de dois mil e vinte e cinco", ["2025-05-23"]),
+        ("nascido em trinta e um de julho de mil novecentos e noventa e oito", ["1998-07-31"]),
+        ("nasceu em 10 do 2 de 2020", ["2020-02-10"]),
+        ("nasceu em dez do dois de dois mil e vinte", ["2020-02-10"]),
+        ("nascida em 10 02 2020", ["2020-02-10"]),
+        ("nascida em 10022020", ["2020-02-10"]),
+        ("dia cinco de novembro", ["--11-05"]),
+    ],
+)
+def test_ct_nlp_190_datas_faladas_e_outros_formatos(texto, esperado):
+    assert extract_dates(texto) == esperado
+    assert date_is_unclear(texto) is False
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("agendar para depois de amanhã", "day_after_tomorrow"),
+        ("tomou antes de ontem", "day_before_yesterday"),
+    ],
+)
+def test_ct_nlp_191_dia_relativo_composto(texto, esperado):
+    assert extract_relative_day(texto) == esperado
+    assert date_is_unclear(texto) is False
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "a Maria tomou a BCG dia 5",
+        "a Maria tomou a BCG dia cinco",
+        "a Maria tomou a BCG em março",
+        "a Maria tomou a BCG em marco",
+        "a Maria tomou a BCG semana passada",
+        "a Maria tomou a BCG mês passado",
+        "a Maria tomou a BCG no ano passado",
+        "a Maria tomou a BCG há 3 dias",
+        "a Maria tomou a BCG faz duas semanas",
+        "a Maria tomou a BCG 2 meses atrás",
+        "agendar a gripe do João para dia 5 do mês que vem",
+        "agendar a gripe da Ana para a próxima segunda",
+        "agendar a gripe da Ana para sexta-feira",
+        "agendar a gripe da Ana para sábado",
+        "agendar a gripe da Ana para semana que vem",
+        "agendar a gripe da Ana daqui a 10 dias",
+        "agendar a gripe da Ana para 5 de novembro do ano que vem",
+        "a Maria tomou a BCG em 10 de março de vinte e cinco",
+        "a Maria tomou a BCG em 10/02/20",
+        "a Maria tomou a BCG em 31/02/2026",
+        "a Maria tomou a BCG em 31 de fevereiro",
+        "a Maria tomou a BCG dia 10 do 2",
+    ],
+)
+def test_ct_nlp_192_data_citada_e_nao_entendida_e_sinalizada(texto):
+    assert date_is_unclear(texto) is True
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "a Maria tomou a BCG",
+        "a Maria tomou a BCG hoje",
+        "a Maria tomou a segunda dose da hepatite B",
+        "marcar na segunda dose da hepatite B",
+        "registrar a BCG do Marco",
+        "registrar uma dose de reforço da Maria",
+        "adicionar a Maria que tem 2 anos",
+        "qual a próxima dose",
+        "agendar a gripe do João para 05/11/2026",
+        "agendar a gripe do João para 5 de novembro",
+    ],
+)
+def test_ct_nlp_193_frase_sem_data_confusa_nao_e_sinalizada(texto):
+    assert date_is_unclear(texto) is False

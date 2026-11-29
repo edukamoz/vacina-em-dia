@@ -24,6 +24,7 @@ from .classifier import IntentClassifier
 from .entities import (
     detect_group,
     detect_screen,
+    date_is_unclear,
     extract_dates,
     extract_names,
     extract_relative_day,
@@ -228,6 +229,7 @@ class Chatbot:
             "names": extract_names(text),
             "dates": extract_dates(text),
             "relativeDay": extract_relative_day(text),
+            "dateUnclear": date_is_unclear(text),
             "screen": detect_screen(text) if intent == "acao_abrir_tela" else None,
         }
         return Reply(

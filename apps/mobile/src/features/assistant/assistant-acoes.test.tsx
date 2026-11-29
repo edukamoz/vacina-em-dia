@@ -45,6 +45,7 @@ function resposta(intent: string, entities: Record<string, unknown>): AssistantR
         names: [],
         dates: [],
         relativeDay: null,
+        dateUnclear: false,
         screen: null,
         ...entities,
       },

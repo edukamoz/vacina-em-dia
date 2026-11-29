@@ -62,7 +62,7 @@ def test_ct_nlp_180_extratores_nunca_quebram_e_so_devolvem_formatos_validos():
             dia = int(data[-2:])
             assert 1 <= mes <= 12 and 1 <= dia <= 31, (texto, data)
         assert extract_relative_day(texto) in {
-            None, "today", "yesterday", "tomorrow", "day_before_yesterday",
+            None, "today", "yesterday", "tomorrow", "day_before_yesterday", "day_after_tomorrow",
         }, texto
         for nome in extract_names(texto):
             assert nome.strip() == nome and nome, (texto, nome)
@@ -95,7 +95,7 @@ def test_ct_nlp_182_texto_de_comando_aleatorio_nunca_vira_dado_da_conta(service)
         entidades = service.chatbot.reply(texto).entities
         if not entidades:
             continue
-        assert set(entidades) == {"vaccines", "names", "dates", "relativeDay", "screen"}, repr(texto)
+        assert set(entidades) == {"vaccines", "names", "dates", "relativeDay", "dateUnclear", "screen"}, repr(texto)
         for nome in entidades["names"]:
             assert nome.lower() in texto.lower() or nome in texto.title(), (repr(texto), nome)
 
