@@ -451,4 +451,20 @@ describe('ações com confirmação', () => {
     const { perguntar } = montar();
     expect((await perguntar('conta_outra_coisa', 'x')).texto).toBe('padrão');
   });
+
+  test('CT-ASS-31: com doses de vacinas diferentes, cada botão diz de qual vacina é', async () => {
+    const { perguntar, chamadas } = montar({ doses: TODAS });
+    const r = await perguntar('acao_registrar_dose', 'a Maria tomou a vacina hoje', {
+      vaccines: ['hepatite B', 'BCG'],
+      names: ['Maria'],
+      relativeDay: 'today',
+    });
+    expect(r.texto).toBe('Maria tem 3 doses em aberto das vacinas parecidas. Qual delas?');
+    expect(r.passos?.map((p) => p.rotulo)).toEqual([
+      'BCG, dose única',
+      'hepatite B, 1ª dose',
+      'hepatite B, 2ª dose',
+    ]);
+    expect(chamadas).toEqual([]);
+  });
 });

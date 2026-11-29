@@ -6,6 +6,7 @@ no calendário. Um teste confere que todo destino existe no calendário.
 
 from __future__ import annotations
 
+import difflib
 import re
 from dataclasses import dataclass
 
@@ -92,9 +93,82 @@ def _boundary(phrase: str) -> re.Pattern[str]:
     return re.compile(rf"(?<![a-z0-9]){re.escape(phrase)}(?![a-z0-9])")
 
 
+# Marcas criadas por _SPOKEN_FORMS quando a frase diz o tipo exato. Ficam fora de VACCINE_ALIASES
+# porque a busca usa aquela lista como texto de cada vacina.
+_TYPED_ALIASES: dict[str, tuple[str, ...]] = {
+    "pneumococica10v": ("pneumocócica 10-valente",),
+    "pneumococica20v": ("pneumocócica 20-valente",),
+    "meningococicac": ("meningocócica C",),
+    "meningococicaacwy": ("meningocócica ACWY",),
+    "acwy": ("meningocócica ACWY",),
+    "outrotipo": (),  # tipo que não está no calendário: não vira outra vacina
+}
+_ALL_ALIASES = {**VACCINE_ALIASES, **_TYPED_ALIASES}
 _ALIAS_PATTERNS = [
-    (alias, _boundary(alias)) for alias in sorted(VACCINE_ALIASES, key=len, reverse=True)
+    (alias, _boundary(alias)) for alias in sorted(_ALL_ALIASES, key=len, reverse=True)
 ]
+
+# O número depois de "pneumo" só é o tipo se não for o começo de uma data ou de uma idade.
+_NOT_A_DATE = (
+    r"(?!\s(?:(?:de|do)\s)?(?:\d|janeiro|fevereiro|marco|abril|maio|junho|julho|agosto"
+    r"|setembro|outubro|novembro|dezembro)|\s(?:anos?|mes|meses)\b|\se\s)"
+)
+_PNEUMO = r"\bpneumo(?:cocica)?\s"
+_MENINGO = r"\b(?:meningo|meningococica|meningite)\s"
+# Como a fala pode escrever uma vacina (siglas soletradas, palavra partida) -> forma conhecida.
+_SPOKEN_FORMS: tuple[tuple[re.Pattern[str], str], ...] = tuple(
+    (re.compile(pattern), replacement)
+    for pattern, replacement in (
+        (r"\ba ?c ?w ?y\b|\ba ce dablio (?:ipsilon|y)\b", "acwy"),
+        (rf"{_MENINGO}acwy\b", "meningococicaacwy"),
+        (rf"{_MENINGO}(?:c|ce)\b", "meningococicac"),
+        (rf"{_MENINGO}b\b|\bhepatite c\b", "outrotipo"),
+        (rf"{_PNEUMO}(?:10|dez)(?:\svalente\b|\b{_NOT_A_DATE})", "pneumococica10v"),
+        (rf"{_PNEUMO}(?:20|vinte)(?:\svalente\b|\b{_NOT_A_DATE})", "pneumococica20v"),
+        (rf"{_PNEUMO}(?:13|15|23|treze|quinze)(?:\svalente\b|\b{_NOT_A_DATE})", "outrotipo"),
+        (r"\bhepatite be\b", "hepatite b"),
+        (r"\b(?:be ?ce ?ge|b ?c ?g)\b", "bcg"),
+        (r"\b(?:h ?p ?v|aga pe ve)\b", "hpv"),
+        # "DTP a Maria tomou" é DTP: o "a" só faz parte da sigla no fim ou antes de uma data.
+        (
+            r"\b(?:d ?t ?p ?a|de te pe a)(?=$|\s(?:hoje|ontem|amanha|em|dia|da|do|para)\b)",
+            "dtpa",
+        ),
+        (r"\b(?:d ?t ?p|de te pe)\b", "dtp"),
+        # "de te" solto é fala comum ("gostaria de te contar"): só vale depois de "a", "da" etc.
+        (r"\bd t\b|(?<=\ba )de te\b|(?<=\bda )de te\b|(?<=\bvacina )de te\b", "dt"),
+        (r"\b(?:v ?s ?r|ve esse erre)\b", "vsr"),
+        (r"\b(?:s ?c ?r|esse ce erre)\b", "scr"),
+        (r"\brota virus\b", "rotavirus"),
+        (r"\bpenta valente\b", "pentavalente"),
+        (r"\bcovide\b", "covid"),
+    )
+)
+# Só nomes longos aceitam um pequeno erro de escrita: em palavra curta, uma letra muda o sentido.
+_MIN_TYPO_LENGTH = 7
+_TYPO_CUTOFF = 0.85
+_TYPO_TARGETS = tuple(a for a in VACCINE_ALIASES if " " not in a and len(a) >= _MIN_TYPO_LENGTH)
+# Palavras certas, de outro assunto, quase iguais a um apelido: "influenzae" é uma bactéria.
+_NOT_TYPOS = frozenset({"influencia", "influenzae"})
+
+
+def _closest_alias(word: str) -> str | None:
+    """O apelido que a palavra provavelmente quis dizer. Exige a mesma primeira letra: sem isso,
+    "inicial" viraria "sincicial"."""
+    if len(word) < _MIN_TYPO_LENGTH - 1 or word in _ALL_ALIASES or word in _NOT_TYPOS:
+        return None
+    targets = [a for a in _TYPO_TARGETS if a[0] == word[0]]
+    close = difflib.get_close_matches(word, targets, n=1, cutoff=_TYPO_CUTOFF)
+    return close[0] if close else None
+
+
+def _as_written_in_calendar(normalized: str) -> str:
+    """Reescreve formas faladas e pequenos erros para os apelidos conhecidos."""
+    for pattern, replacement in _SPOKEN_FORMS:
+        normalized = pattern.sub(replacement, normalized)
+    return " ".join(_closest_alias(word) or word for word in normalized.split(" "))
+
+
 _GROUP_PATTERNS = [
     (word, _boundary(word)) for word in sorted(GROUP_KEYWORDS, key=len, reverse=True)
 ]
@@ -104,13 +178,15 @@ def extract_vaccines(text: str, calendar: Calendar) -> list[str]:
     """Nomes oficiais das vacinas citadas no texto, sem repetição e na ordem em que aparecem.
 
     Os apelidos mais longos valem primeiro e o trecho encontrado é "consumido": ao dizer
-    "hepatite B", não entra também o apelido genérico "hepatite".
+    "hepatite B", não entra também o apelido genérico "hepatite". Antes da procura, siglas
+    soletradas ("bê cê gê"), pequenos erros em nomes longos ("menigite") e o tipo dito ("pneumo
+    10", "meningocócica ACWY") são levados à forma conhecida.
     """
-    restante = normalize(text)
+    restante = _as_written_in_calendar(normalize(text))
     achadas: list[tuple[int, str]] = []
     for alias, pattern in _ALIAS_PATTERNS:
         for match in pattern.finditer(restante):
-            for name in VACCINE_ALIASES[alias]:
+            for name in _ALL_ALIASES[alias]:
                 achadas.append((match.start(), name))
             restante = restante[: match.start()] + " " * (match.end() - match.start()) + restante[match.end() :]
     oficiais = set(calendar.vaccine_names())
