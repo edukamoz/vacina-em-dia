@@ -55,6 +55,8 @@ HOWTO_OF_COMMAND = {command: howto for howto, command in COMMAND_OF_HOWTO.items(
 _NAVIGATION_VERB = re.compile(
     r"^(abr\w*|ir|vai|va|mostr\w*|me mostra|me leva|lev\w*|quero ir|quero ver|me leve)(?![a-z0-9])"
 )
+# Pedido de agendamento no começo da frase ("agendar...", "quero agendar...").
+_SCHEDULE_REQUEST = re.compile(r"^(?:(?:quero|preciso|por favor|pode)\s+)?(?:agendar|agende|agenda)(?![a-z0-9])")
 _QUESTION_CUE = re.compile(
     r"(?<![a-z0-9])(como|onde|qual|quais|quando|posso|podem|da para|tem como|por que|porque|o que)(?![a-z0-9])"
 )
@@ -204,6 +206,15 @@ class Chatbot:
             and (intent == "acao_abrir_tela" or intent.startswith("como_ver_"))
         ):
             return "acao_abrir_tela"
+        # "Agendar para a próxima segunda a gripe" cita "próxima" e se parece com a consulta da
+        # próxima dose; o verbo no começo e a vacina mostram que é um pedido.
+        if (
+            intent == "conta_proxima_dose"
+            and _SCHEDULE_REQUEST.search(normalized)
+            and not _QUESTION_CUE.search(normalized)
+            and extract_vaccines(text, self._calendar)
+        ):
+            return "acao_agendar_dose"
         howto = intent if intent in COMMAND_OF_HOWTO else HOWTO_OF_COMMAND.get(intent)
         if howto is None:
             return intent

@@ -79,19 +79,84 @@ export function simplificar(texto: string): string {
     .trim();
 }
 
-/** Pessoas da família citadas na frase (pelo primeiro nome ou pelo nome inteiro). */
+/**
+ * Como um nome soa, para comparar grafias que a fala não distingue: "Luiz" e "Luis", "Hellen" e
+ * "Helen", "Sophia" e "Sofia", "Kauã" e "Cauã". Só serve para sugerir: nada é gravado sem a pessoa
+ * confirmar o nome mostrado.
+ */
+export function chaveDeSom(nome: string): string {
+  return simplificar(nome)
+    .replace(/ph/g, 'f')
+    .replace(/h/g, '')
+    .replace(/y/g, 'i')
+    .replace(/w/g, 'v')
+    .replace(/k/g, 'c')
+    .replace(/z/g, 's')
+    .replace(/([a-z])\1+/g, '$1');
+}
+
+const primeiroNome = (nome: string): string => simplificar(nome).split(' ')[0] ?? '';
+
+/** As palavras da frase e dos nomes que o serviço de PLN separou. */
+function palavrasDaFrase(pergunta: string, entidades: AssistantEntities | undefined) {
+  const daFrase = simplificar(pergunta).split(' ');
+  const dosNomes = (entidades?.names ?? []).flatMap((nome) => simplificar(nome).split(' '));
+  return { daFrase, dosNomes, todas: new Set([...daFrase, ...dosNomes]) };
+}
+
+/** Entre pessoas com o mesmo primeiro nome, fica quem teve os dois primeiros nomes ditos. */
+function desempatarPeloSegundoNome(
+  pergunta: string,
+  citados: readonly MemberResponse[],
+): MemberResponse[] {
+  const frase = ` ${chaveDeSom(pergunta)} `;
+  const doisPrimeiros = (m: MemberResponse) => simplificar(m.name).split(' ').slice(0, 2);
+  const ditoPorInteiro = (m: MemberResponse) => {
+    const partes = doisPrimeiros(m);
+    return partes.length === 2 && frase.includes(` ${chaveDeSom(partes.join(' '))} `);
+  };
+  return citados.filter((membro) => {
+    const chave = chaveDeSom(primeiroNome(membro.name));
+    const xaras = citados.filter((m) => chaveDeSom(primeiroNome(m.name)) === chave);
+    return !xaras.some(ditoPorInteiro) || ditoPorInteiro(membro);
+  });
+}
+
+/**
+ * Pessoas da família citadas na frase, pelo primeiro nome. A grafia igual vale primeiro; só se
+ * ninguém bater é que valem as grafias que soam igual (ver {@link chaveDeSom}).
+ */
 export function pessoasCitadas(
   pergunta: string,
   entidades: AssistantEntities | undefined,
   membros: readonly MemberResponse[],
 ): MemberResponse[] {
-  const palavras = new Set(simplificar(pergunta).split(' '));
-  for (const nome of entidades?.names ?? []) {
-    for (const palavra of simplificar(nome).split(' ')) palavras.add(palavra);
+  const { daFrase, dosNomes, todas } = palavrasDaFrase(pergunta, entidades);
+  const comNome = membros.filter((m) => primeiroNome(m.name).length >= 3);
+  let citados = comNome.filter((m) => todas.has(primeiroNome(m.name)));
+  if (citados.length === 0) {
+    // Palavra curta solta ("ela") não conta; nome curto só quando o PLN o separou como nome.
+    const sons = new Set(
+      [...daFrase.filter((p) => p.length >= 4), ...dosNomes.filter((p) => p.length >= 3)].map(
+        chaveDeSom,
+      ),
+    );
+    citados = comNome.filter((m) => sons.has(chaveDeSom(primeiroNome(m.name))));
   }
-  return membros.filter((membro) => {
-    const primeiro = simplificar(membro.name).split(' ')[0] ?? '';
-    return primeiro.length >= 3 && palavras.has(primeiro);
+  return desempatarPeloSegundoNome(pergunta, citados);
+}
+
+/** Pessoa já cadastrada com um nome que soa como o que se quer adicionar. */
+function nomeParecido(
+  nome: string,
+  membros: readonly MemberResponse[],
+): MemberResponse | undefined {
+  const novo = chaveDeSom(nome).split(' ');
+  return membros.find((membro) => {
+    const antigo = chaveDeSom(membro.name).split(' ');
+    return novo.length === 1 || antigo.length === 1
+      ? novo[0] === antigo[0]
+      : novo.join(' ') === antigo.join(' ');
   });
 }
 
@@ -383,8 +448,10 @@ async function adicionarPessoa(
       texto: `Já existe uma pessoa chamada ${nome} na sua família. Se for outra pessoa, use um sobrenome ou apelido.`,
     };
   }
+  const parecido = nomeParecido(nome, existentes);
+  const aviso = parecido ? `Atenção: já existe ${parecido.name} na sua família. ` : '';
   return confirmar(
-    `Posso adicionar ${nome}, com nascimento em ${formatCivilDate(nascimento)}, à sua família?`,
+    `${aviso}Posso adicionar ${nome}, com nascimento em ${formatCivilDate(nascimento)}, à sua família?`,
     'Adicionar',
     async () => {
       const criada = await efeitos.criarPessoa({
@@ -425,13 +492,23 @@ async function alterarDose(
     return { texto: 'Você ainda não cadastrou ninguém. Adicione uma pessoa primeiro.' };
 
   let membro = escolhida;
+  // Dito quando o nome ouvido não é escrito como o cadastrado.
+  let entendi = '';
   if (!membro) {
     const citados = pessoasCitadas(pergunta, entidades, membros);
-    if (citados.length === 1) membro = citados[0];
-    else if (citados.length === 0 && membros.length === 1) membro = membros[0];
+    // Um nome que não é de ninguém da família nunca vira outra pessoa.
+    const desconhecido = citados.length === 0 ? entidades?.names?.[0] : undefined;
+    if (citados.length === 1) {
+      membro = citados[0];
+      const { todas } = palavrasDaFrase(pergunta, entidades);
+      if (membro && !todas.has(primeiroNome(membro.name)))
+        entendi = `Entendi que é ${membro.name}. `;
+    } else if (citados.length === 0 && !desconhecido && membros.length === 1) membro = membros[0];
     else {
       return {
-        texto: `Para ${verbo} a dose, de quem é? Por exemplo: ${exemplo}.`,
+        texto: desconhecido
+          ? `Não achei ${desconhecido} na sua família. Para ${verbo} a dose, escolha a pessoa ou confira o nome.`
+          : `Para ${verbo} a dose, de quem é? Por exemplo: ${exemplo}.`,
         passos: membros.slice(0, 6).map((m) => ({
           rotulo: m.name,
           variante: 'secundario' as const,
@@ -500,9 +577,10 @@ async function alterarDose(
 
   const confirmarDose = (dose: DoseResponse): Resposta =>
     confirmar(
-      acao === 'aplicar'
-        ? `Posso marcar ${nomeDaDose(dose)} de ${alvo.name} como aplicada em ${formatCivilDate(data)}?`
-        : `Posso agendar ${nomeDaDose(dose)} de ${alvo.name} para ${formatCivilDate(data)}?`,
+      entendi +
+        (acao === 'aplicar'
+          ? `Posso marcar ${nomeDaDose(dose)} de ${alvo.name} como aplicada em ${formatCivilDate(data)}?`
+          : `Posso agendar ${nomeDaDose(dose)} de ${alvo.name} para ${formatCivilDate(data)}?`),
       acao === 'aplicar' ? 'Registrar' : 'Agendar',
       async () => {
         if (acao === 'aplicar') await efeitos.aplicarDose(dose.id, data);

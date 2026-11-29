@@ -441,19 +441,53 @@ _PERSON_WORD = r"[A-ZÁÉÍÓÚÂÊÔÃÕÇ][a-záéíóúâêôãõçà]+"
 _PERSON = re.compile(rf"\b({_PERSON_WORD}(?:\s+(?:(?:da|de|do|dos|das)\s+)?{_PERSON_WORD}){{0,2}})\b")
 _AFTER_VERB = re.compile(
     r"\b(?:adicionar|adiciona|adicione|cadastrar|cadastra|cadastre|incluir|inclui|inclua|criar|cria)"
-    r"\s+(?:(?:a|o|uma|um|minha|meu)\s+)?(?:(?:pessoa|membro|familiar|filha|filho|mae|pai|esposa|marido|"
+    r"\s+(?:(?:a|o|uma|um|minha|meu)\s+)*(?:(?:pessoa|membro|familiar|filha|filho|mae|pai|esposa|marido|"
     r"vovo|vovó|avo|avô|neta|neto|sobrinha|sobrinho|bebe|bebê|irma|irmao)\s+)?(?:chamad[oa]\s+)?"
     r"([a-zà-ú]{2,})",
     re.IGNORECASE,
 )
-_FILLER = frozenset({"na", "no", "nova", "novo", "uma", "um", "de", "da", "do", "mais", "outra", "outro", "ai", "aqui"})
+_FILLER = frozenset({"na", "no", "nova", "novo", "uma", "um", "de", "da", "do", "mais", "outra", "outro", "ai", "aqui", "dose", "doses", "vacina", "vacinas"})
+_NEXT_WORD = re.compile(r" +([a-zà-ÿ]+)", re.IGNORECASE)
+_NAME_CONNECTORS = frozenset({"da", "de", "do", "dos", "das"})
+MAX_NAME_WORDS = 3
+# Palavras (sem acento) que encerram um nome ditado em minúsculas. Meses ficam fora de propósito:
+# "Marco" e "Julio" são nomes; a data falada começa por um número, que já encerra o nome.
+_END_OF_NAME = frozenset(
+    {
+        *_UNITS, *_TEENS, *_TENS, *_FILLER, "primeiro", "nascido", "nascida", "nasceu", "nascimento",
+        "que", "tem", "com", "em", "para", "pra", "pro", "dia", "data", "hoje", "ontem", "anteontem",
+        "amanha", "e", "o", "a", "os", "as", "minha", "meu", "familia", "filha", "filho", "como",
+        "aniversario", "idade", "ano", "anos", "mes", "meses", "por", "favor", "la", "agora",
+        "tambem", "ele", "ela",
+    }
+)
+
+
+def _name_after_verb(text: str) -> str | None:
+    """O nome ditado depois de "adicionar" ou "cadastrar", inclusive composto e em minúsculas."""
+    found = _AFTER_VERB.search(text)
+    if not found or normalize(found.group(1)) in _FILLER | VACCINE_ALIASES.keys():
+        return None
+    words = [found.group(1)]
+    connector: list[str] = []
+    position, count = found.end(), 1
+    while count < MAX_NAME_WORDS and (match := _NEXT_WORD.match(text, position)):
+        word, key, position = match.group(1), normalize(match.group(1)), match.end()
+        if key in _NAME_CONNECTORS and not connector:
+            connector = [word.lower()]  # só entra no nome se vier outra palavra de nome depois
+            continue
+        if key in _END_OF_NAME or key in _NAME_CONNECTORS or key in VACCINE_ALIASES:
+            break
+        words += [*connector, word]
+        connector, count = [], count + 1
+    return " ".join(w if w in _NAME_CONNECTORS else w[0].upper() + w[1:] for w in words)
 
 
 def extract_names(text: str) -> list[str]:
     """Nomes próprios (com inicial maiúscula) citados no texto, fora a primeira palavra da frase e
-    palavras que não são nome (meses, vacinas, verbos). Se o texto estiver todo em minúsculas, tenta
-    a palavra que vem logo depois de "adicionar", "cadastrar" etc. É só um palpite: o app mostra o
-    nome e a pessoa confirma ou corrige antes de qualquer coisa ser salva.
+    palavras que não são nome (meses, vacinas, verbos). Depois de "adicionar", "cadastrar" etc., lê
+    também o nome ditado em minúsculas e completa o composto ("Maria eduarda"). É só um palpite: o
+    app mostra o nome e a pessoa confirma ou corrige antes de qualquer coisa ser salva.
     """
     palavras = text.strip().split(maxsplit=1)
     resto = palavras[1] if len(palavras) == 2 else ""
@@ -463,12 +497,12 @@ def extract_names(text: str) -> list[str]:
         if candidato.split()[0] in _NOT_NAMES or normalize(candidato) in VACCINE_ALIASES:
             continue
         nomes.append(candidato)
-    if not nomes:
-        achou = _AFTER_VERB.search(text)
-        if achou:
-            palavra = achou.group(1)
-            if normalize(palavra) not in _FILLER and normalize(palavra) not in VACCINE_ALIASES:
-                nomes.append(palavra.capitalize())
+    ditado = _name_after_verb(text)
+    if ditado:
+        if not nomes:
+            nomes.append(ditado)
+        elif normalize(ditado).startswith(normalize(nomes[0]) + " "):
+            nomes[0] = ditado
     return list(dict.fromkeys(nomes))[:3]
 
 
