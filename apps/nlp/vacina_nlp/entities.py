@@ -272,23 +272,38 @@ _NUMBER = (
     rf"|{'|'.join(_TEENS)}|{'|'.join(_UNITS)})"
 )
 _DAY_WORD = rf"(?:primeiro|{_NUMBER})"
-_YEAR_WORDS = re.compile(rf"\b(dois mil|mil novecentos)(?:(?: e)? ({_NUMBER}))?\b")
+# Entre o mês e o ano, a transcrição mistura separadores: "16/09 de 2002", "16 do 9. De 2002",
+# "16/9 2002", "16/09 do ano de 2002".
+_BEFORE_YEAR = r"(?:\s*[,.]?\s+(?:(?:d[eo]|no)\s+)?(?:ano\s+(?:de\s+)?)?|[/.-])"
+# "2.002" e "1.998": o reconhecimento às vezes escreve o ano com ponto de milhar.
+_DOTTED_YEAR = re.compile(r"(?<![\d/.])([12])\.(9\d\d|0\d\d)(?!\.?\d)")
+# O ano também chega pela metade em algarismos: "2 mil e 2" e "2000 e 2".
+_YEAR_WORDS = re.compile(
+    rf"\b(dois mil|2 mil|2000(?= e )|mil novecentos)(?:(?: e)? ({_NUMBER}|\d{{1,2}}))?\b"
+)
 _DAY_BEFORE_MONTH = re.compile(rf"\b({_DAY_WORD})(?= de (?:{_MONTH_WORD})\b)")
 _DAY_AFTER_DIA = re.compile(rf"(?<=\bdia )({_DAY_WORD})\b")
-_DAY_AND_MONTH_NUMBER = re.compile(rf"\b({_DAY_WORD}) (d[eo]) ({_NUMBER})(?= d[eo] \d{{4}})")
+_DAY_AND_MONTH_NUMBER = re.compile(
+    rf"\b({_DAY_WORD}|\d{{1,2}}) (d[eo]) ({_NUMBER}|\d{{1,2}})(?={_BEFORE_YEAR}(?:19|20)\d{{2}})"
+)
 
 
 def _to_number(words: str) -> int:
+    if words.isdigit():
+        return int(words)
     return sum(_NUMBER_VALUES[word] for word in words.split(" ") if word != "e")
+
+
+def _year(match: re.Match[str]) -> str:
+    century = 1900 if match[1] == "mil novecentos" else 2000
+    return str(century + (_to_number(match[2]) if match[2] else 0))
 
 
 def _spoken_numbers_to_digits(text: str) -> str:
     """Troca por algarismos os números por extenso que fazem parte de uma data."""
     text = re.sub(r"\b1o\b", "1", text)  # "1º" vira "1o" na decomposição dos acentos
-    text = _YEAR_WORDS.sub(
-        lambda m: str((2000 if m[1] == "dois mil" else 1900) + (_to_number(m[2]) if m[2] else 0)),
-        text,
-    )
+    text = _DOTTED_YEAR.sub(r"\1\2", text)
+    text = _YEAR_WORDS.sub(_year, text)
     text = _DAY_BEFORE_MONTH.sub(lambda m: str(_to_number(m[1])), text)
     text = _DAY_AND_MONTH_NUMBER.sub(lambda m: f"{_to_number(m[1])} {m[2]} {_to_number(m[3])}", text)
     return _DAY_AFTER_DIA.sub(lambda m: str(_to_number(m[1])), text)
@@ -300,6 +315,11 @@ _FULL_DATES = (
     re.compile(r"(?<![\d/.-])(\d{1,2}) (\d{1,2}) ((?:19|20)\d{2})(?!\d)"),
     re.compile(r"(?<![\d/.-])(\d{1,2}) d[eo] (\d{1,2}) d[eo] (\d{4})(?!\d)"),
     re.compile(r"(?<![\d/.-])(\d{2})(\d{2})((?:19|20)\d{2})(?![\d/])"),
+    re.compile(
+        r"(?<![\d/.-])(\d{1,2})(?:[/.-]| d[eo] )(\d{1,2})"
+        + _BEFORE_YEAR
+        + r"((?:19|20)\d{2})(?![\d/])"
+    ),
 )
 _DATE_WORDS = re.compile(
     rf"(?<!\d)(\d{{1,2}})\s+de\s+({_MONTH_WORD})(?:\s+(?:d[eo]\s+)?((?:19|20)\d{{2}}))?(?![\w])"
@@ -386,6 +406,8 @@ def _parse_dates(text: str) -> tuple[list[str], bool]:
 
     for match in _DATE_NO_YEAR.finditer(rest):
         day, month = int(match.group(1)), int(match.group(2))
+        if _UNREAD_YEAR.match(rest, match.end()):
+            unclear = True
         if _valid(2000, month, day):
             found.append((match.start(), f"--{month:02d}-{day:02d}"))
         else:

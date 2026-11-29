@@ -140,7 +140,7 @@ export function AssistantPanel({
             Assistente
           </Texto>
           <Texto variante="apoio" className="text-textoSecundario">
-            Dúvidas sobre o aplicativo e o calendário
+            Tira dúvidas e faz tarefas para você
           </Texto>
         </View>
         <Pressable
