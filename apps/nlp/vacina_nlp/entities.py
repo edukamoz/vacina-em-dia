@@ -172,13 +172,93 @@ def _fold(text: str) -> str:
 _MONTHS = {
     "janeiro": 1, "fevereiro": 2, "marco": 3, "abril": 4, "maio": 5, "junho": 6, "julho": 7,
     "agosto": 8, "setembro": 9, "outubro": 10, "novembro": 11, "dezembro": 12,
+    "mesmarco": 3,  # "março" com cedilha, marcado em _parse_dates
 }
-_DATE_NUMERIC = re.compile(r"(?<![\d/])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?![\d/])")
+_MONTH_WORD = "|".join(_MONTHS)
+
+# Números por extenso, como podem vir da fala. Só são trocados por algarismos onde a frase tem forma
+# de data ("dez de novembro", "dois mil e vinte"): "uma dose" e "segunda dose" ficam como estão.
+_UNITS = {
+    "um": 1, "dois": 2, "duas": 2, "tres": 3, "quatro": 4, "cinco": 5, "seis": 6, "sete": 7,
+    "oito": 8, "nove": 9,
+}
+_TEENS = {
+    "dez": 10, "onze": 11, "doze": 12, "treze": 13, "catorze": 14, "quatorze": 14, "quinze": 15,
+    "dezesseis": 16, "dezasseis": 16, "dezessete": 17, "dezoito": 18, "dezenove": 19,
+}
+_TENS = {
+    "vinte": 20, "trinta": 30, "quarenta": 40, "cinquenta": 50, "sessenta": 60, "setenta": 70,
+    "oitenta": 80, "noventa": 90,
+}
+_NUMBER_VALUES = {**_UNITS, **_TEENS, **_TENS, "primeiro": 1}
+_NUMBER = (
+    rf"(?:(?:{'|'.join(_TENS)})(?: e (?:{'|'.join(_UNITS)}))?"
+    rf"|{'|'.join(_TEENS)}|{'|'.join(_UNITS)})"
+)
+_DAY_WORD = rf"(?:primeiro|{_NUMBER})"
+_YEAR_WORDS = re.compile(rf"\b(dois mil|mil novecentos)(?:(?: e)? ({_NUMBER}))?\b")
+_DAY_BEFORE_MONTH = re.compile(rf"\b({_DAY_WORD})(?= de (?:{_MONTH_WORD})\b)")
+_DAY_AFTER_DIA = re.compile(rf"(?<=\bdia )({_DAY_WORD})\b")
+_DAY_AND_MONTH_NUMBER = re.compile(rf"\b({_DAY_WORD}) (d[eo]) ({_NUMBER})(?= d[eo] \d{{4}})")
+
+
+def _to_number(words: str) -> int:
+    return sum(_NUMBER_VALUES[word] for word in words.split(" ") if word != "e")
+
+
+def _spoken_numbers_to_digits(text: str) -> str:
+    """Troca por algarismos os números por extenso que fazem parte de uma data."""
+    text = re.sub(r"\b1o\b", "1", text)  # "1º" vira "1o" na decomposição dos acentos
+    text = _YEAR_WORDS.sub(
+        lambda m: str((2000 if m[1] == "dois mil" else 1900) + (_to_number(m[2]) if m[2] else 0)),
+        text,
+    )
+    text = _DAY_BEFORE_MONTH.sub(lambda m: str(_to_number(m[1])), text)
+    text = _DAY_AND_MONTH_NUMBER.sub(lambda m: f"{_to_number(m[1])} {m[2]} {_to_number(m[3])}", text)
+    return _DAY_AFTER_DIA.sub(lambda m: str(_to_number(m[1])), text)
+
+
+# Datas completas em algarismos: "10/02/2026", "10 02 2026", "10 do 2 de 2026" e "10022026".
+_FULL_DATES = (
+    re.compile(r"(?<![\d/])(\d{1,2})[/.-](\d{1,2})[/.-](\d{4})(?![\d/])"),
+    re.compile(r"(?<![\d/.-])(\d{1,2}) (\d{1,2}) ((?:19|20)\d{2})(?!\d)"),
+    re.compile(r"(?<![\d/.-])(\d{1,2}) d[eo] (\d{1,2}) d[eo] (\d{4})(?!\d)"),
+    re.compile(r"(?<![\d/.-])(\d{2})(\d{2})((?:19|20)\d{2})(?![\d/])"),
+)
 _DATE_WORDS = re.compile(
-    r"(?<!\d)(\d{1,2})\s+de\s+(" + "|".join(_MONTHS) + r")(?:\s+de\s+(\d{4}))?(?![\w])"
+    rf"(?<!\d)(\d{{1,2}})\s+de\s+({_MONTH_WORD})(?:\s+(?:d[eo]\s+)?((?:19|20)\d{{2}}))?(?![\w])"
 )
 _DATE_NO_YEAR = re.compile(r"(?<![\d/.-])(\d{1,2})/(\d{1,2})(?![\d/])")
+# Depois de "5 de novembro", sinais de que havia um ano que não foi lido.
+_UNREAD_YEAR = re.compile(r"\s+d[eo]\s+(?:\d|ano\b|mil\b|vinte\b)")
+
+_PERIOD = r"(?:dias?|semanas?|mes(?:es)?|anos?)"
+_AMOUNT = rf"(?:\d+|{_NUMBER}|uma|alguns|algumas|poucos|poucas)"
+_WEEKDAY = r"(?:segunda|terca|quarta|quinta|sexta)"
+# Expressões de tempo que citam uma data, mas que o assistente não sabe transformar num dia certo.
+_VAGUE_DATE = re.compile(
+    r"\b(?:"
+    r"dia\s+\d+"
+    r"|(?:semana|mes|ano)\s+(?:passad[oa]|retrasad[oa]|que\s+vem|seguinte)"
+    r"|(?:proxim[ao]|ultim[ao]|nest[ae]|ness[ae])\s+(?:semana|mes|ano)"
+    r"|fim\s+de\s+semana"
+    rf"|(?:ha|faz)\s+{_AMOUNT}\s+{_PERIOD}"
+    rf"|{_PERIOD}\s+atras"
+    rf"|(?:daqui|dentro)\b.{{0,15}}?\b{_PERIOD}"
+    rf"|em\s+{_AMOUNT}\s+{_PERIOD}"
+    rf"|{_WEEKDAY}[\s-]feira|sabado|domingo"
+    rf"|(?:na|nessa|nesta|essa|esta|proxima|ultima)\s+{_WEEKDAY}(?!\s+(?:dose|vez))"
+    # Mês sem o dia. "Marco" sem cedilha também é nome de pessoa: só conta depois de "em" ou "de".
+    r"|janeiro|fevereiro|abril|maio|junho|julho|agosto|setembro|outubro|novembro|dezembro"
+    r"|(?:em|de)\s+marco|mesmarco"
+    r")\b"
+    r"|\d+\s*/\s*\d+|\d{1,2}\s+do\s+\d{1,2}\b"
+)
+
+# A ordem importa: "depois de amanhã" antes de "amanhã", "antes de ontem" antes de "ontem".
 _RELATIVE = (
+    ("depois de amanha", "day_after_tomorrow"),
+    ("antes de ontem", "day_before_yesterday"),
     ("anteontem", "day_before_yesterday"),
     ("ontem", "yesterday"),
     ("hoje", "today"),
@@ -194,38 +274,73 @@ def _valid(year: int, month: int, day: int) -> bool:
     return True
 
 
+def _blank(text: str, start: int, end: int) -> str:
+    return text[:start] + " " * (end - start) + text[end:]
+
+
+def _parse_dates(text: str) -> tuple[list[str], bool]:
+    """Datas entendidas e se sobrou alguma citação de data que não foi entendida."""
+    # "março" com cedilha é sempre o mês; a marca o separa do nome "Marco" depois de tirar o acento.
+    marked = _ud.normalize("NFC", text).lower().replace("março", "mesmarco")
+    rest = _spoken_numbers_to_digits(_fold(marked))
+    found: list[tuple[int, str]] = []
+    unclear = False
+
+    for pattern in _FULL_DATES:
+        for match in pattern.finditer(rest):
+            day, month, year = (int(g) for g in match.groups())
+            if _valid(year, month, day):
+                found.append((match.start(), f"{year:04d}-{month:02d}-{day:02d}"))
+            else:
+                unclear = True
+            rest = _blank(rest, match.start(), match.end())
+
+    for match in _DATE_WORDS.finditer(rest):
+        day, month = int(match.group(1)), _MONTHS[match.group(2)]
+        year = int(match.group(3)) if match.group(3) else None
+        if year is None and _UNREAD_YEAR.match(rest, match.end()):
+            unclear = True
+        if year is not None and _valid(year, month, day):
+            found.append((match.start(), f"{year:04d}-{month:02d}-{day:02d}"))
+        elif year is None and _valid(2000, month, day):
+            found.append((match.start(), f"--{month:02d}-{day:02d}"))
+        else:
+            unclear = True
+        rest = _blank(rest, match.start(), match.end())
+
+    for match in _DATE_NO_YEAR.finditer(rest):
+        day, month = int(match.group(1)), int(match.group(2))
+        if _valid(2000, month, day):
+            found.append((match.start(), f"--{month:02d}-{day:02d}"))
+        else:
+            unclear = True
+        rest = _blank(rest, match.start(), match.end())
+
+    unclear = unclear or _VAGUE_DATE.search(rest) is not None
+    return [date for _, date in sorted(found)], unclear
+
+
 def extract_dates(text: str) -> list[str]:
     """Datas citadas no texto, na ordem em que aparecem.
 
-    Com ano, vêm em ``AAAA-MM-DD`` ("10/02/2026" ou "10 de fevereiro de 2026"). Sem ano
-    ("20/10" ou "3 de março"), vêm em ``--MM-DD`` (ISO 8601 truncado) e o app completa o ano.
-    Datas que não existem (31/02) são descartadas.
+    Com ano, vêm em ``AAAA-MM-DD`` ("10/02/2026", "10 de fevereiro de 2026" ou, como na fala, "dez
+    de fevereiro de dois mil e vinte e seis"). Sem ano ("20/10" ou "3 de março"), vêm em ``--MM-DD``
+    (ISO 8601 truncado) e o app completa o ano. Datas que não existem (31/02) são descartadas.
     """
-    normalizado = _fold(text)
-    achadas: list[tuple[int, str]] = []
-    consumido = normalizado
-    for match in _DATE_NUMERIC.finditer(normalizado):
-        day, month, year = (int(g) for g in match.groups())
-        if _valid(year, month, day):
-            achadas.append((match.start(), f"{year:04d}-{month:02d}-{day:02d}"))
-        consumido = consumido[: match.start()] + " " * (match.end() - match.start()) + consumido[match.end() :]
-    for match in _DATE_WORDS.finditer(consumido):
-        day, month = int(match.group(1)), _MONTHS[match.group(2)]
-        year = int(match.group(3)) if match.group(3) else None
-        if year is not None and _valid(year, month, day):
-            achadas.append((match.start(), f"{year:04d}-{month:02d}-{day:02d}"))
-        elif year is None and _valid(2000, month, day):
-            achadas.append((match.start(), f"--{month:02d}-{day:02d}"))
-        consumido = consumido[: match.start()] + " " * (match.end() - match.start()) + consumido[match.end() :]
-    for match in _DATE_NO_YEAR.finditer(consumido):
-        day, month = int(match.group(1)), int(match.group(2))
-        if _valid(2000, month, day):
-            achadas.append((match.start(), f"--{month:02d}-{day:02d}"))
-    return [date for _, date in sorted(achadas)]
+    return _parse_dates(text)[0]
+
+
+def date_is_unclear(text: str) -> bool:
+    """Verdadeiro quando a frase cita uma data que não foi entendida por inteiro: "dia 5", "em
+    março", "semana passada", ano pela metade ou data que não existe. O app então pergunta a data em
+    vez de supor que é hoje.
+    """
+    return _parse_dates(text)[1]
 
 
 def extract_relative_day(text: str) -> str | None:
-    """Dia relativo citado: ``today``, ``yesterday``, ``tomorrow`` ou ``day_before_yesterday``."""
+    """Dia relativo citado: ``today``, ``yesterday``, ``tomorrow``, ``day_before_yesterday`` ou
+    ``day_after_tomorrow``."""
     normalizado = _fold(text)
     for word, key in _RELATIVE:
         if _boundary(word).search(normalizado):

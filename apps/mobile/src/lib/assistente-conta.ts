@@ -119,12 +119,17 @@ function somarDias(data: CivilDate, dias: number): CivilDate {
   return base.toISOString().slice(0, 10);
 }
 
-/** Data pedida na frase: a citada, o dia relativo ("hoje", "ontem", "amanhã") ou, na falta, hoje. */
+/**
+ * Data pedida na frase: a citada, o dia relativo ("hoje", "ontem", "amanhã") ou, ao registrar uma
+ * frase sem data nenhuma, hoje. Se a frase citou uma data que não foi entendida (`dateUnclear`),
+ * devolve `null`: nunca se supõe uma data no lugar da que a pessoa disse.
+ */
 export function dataPedida(
   entidades: AssistantEntities | undefined,
   hoje: CivilDate,
   sentido: 'passado' | 'futuro',
 ): CivilDate | null {
+  if (entidades?.dateUnclear) return null;
   const citada = entidades?.dates?.[0];
   if (citada) return completarData(citada, hoje, sentido);
   switch (entidades?.relativeDay) {
@@ -134,6 +139,8 @@ export function dataPedida(
       return somarDias(hoje, -2);
     case 'tomorrow':
       return somarDias(hoje, 1);
+    case 'day_after_tomorrow':
+      return somarDias(hoje, 2);
     case 'today':
       return hoje;
     default:
@@ -354,6 +361,11 @@ async function adicionarPessoa(
         'Para adicionar alguém preciso do nome e da data de nascimento. Por exemplo: adicionar Maria nascida em 10/02/2026.',
     };
   }
+  if (entidades?.dateUnclear) {
+    return {
+      texto: `Não entendi a data de nascimento de ${nome}. Repita o pedido com o dia, o mês e o ano. Por exemplo: adicionar ${nome} nascida em 10 de fevereiro de 2026.`,
+    };
+  }
   const nascimento = (entidades?.dates ?? []).find((d) => !d.startsWith('--'));
   if (!nascimento) {
     return {
@@ -435,6 +447,12 @@ async function alterarDose(
     return { texto: `Qual vacina? Por exemplo: ${exemplo}.` };
   }
   const data = dataPedida(entidades, fonte.hoje, acao === 'aplicar' ? 'passado' : 'futuro');
+  if (entidades?.dateUnclear) {
+    return {
+      texto:
+        'Não entendi a data, então não fiz nada. Repita o pedido inteiro com o dia, o mês e o ano. Por exemplo: 5 de outubro de 2026.',
+    };
+  }
   if (!data) {
     return { texto: `Para agendar preciso da data. Por exemplo: ${exemplo}.` };
   }

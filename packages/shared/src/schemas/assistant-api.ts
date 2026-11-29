@@ -61,9 +61,13 @@ export const assistantEntitiesSchema = z
       .default([])
       .meta({ example: ['2026-02-10'], description: 'AAAA-MM-DD, ou --MM-DD quando sem ano.' }),
     relativeDay: z
-      .enum(['today', 'yesterday', 'tomorrow', 'day_before_yesterday'])
+      .enum(['today', 'yesterday', 'tomorrow', 'day_before_yesterday', 'day_after_tomorrow'])
       .nullable()
       .default(null),
+    dateUnclear: z.boolean().default(false).meta({
+      description:
+        'A frase cita uma data que não foi entendida ("dia 5", "semana passada"): o app pergunta em vez de supor.',
+    }),
     screen: z.enum(ASSISTANT_SCREENS).nullable().default(null),
   })
   .meta({ id: 'AssistantEntities' });

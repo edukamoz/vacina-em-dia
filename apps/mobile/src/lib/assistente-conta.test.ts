@@ -26,6 +26,7 @@ const entidades = (parcial: Partial<AssistantEntities> = {}): AssistantEntities 
   names: [],
   dates: [],
   relativeDay: null,
+  dateUnclear: false,
   screen: null,
   ...parcial,
 });
@@ -166,6 +167,50 @@ describe('apoio: nomes, datas e intenções', () => {
     expect(dataPedida(entidades({ relativeDay: 'tomorrow' }), HOJE, 'futuro')).toBe('2026-10-22');
     expect(dataPedida(entidades(), HOJE, 'passado')).toBe(HOJE);
     expect(dataPedida(entidades(), HOJE, 'futuro')).toBeNull();
+  });
+
+  test('CT-ASS-06: depois de amanhã são dois dias à frente', () => {
+    expect(dataPedida(entidades({ relativeDay: 'day_after_tomorrow' }), HOJE, 'futuro')).toBe(
+      '2026-10-23',
+    );
+  });
+
+  test.each(['passado', 'futuro'] as const)(
+    'CT-ASS-07: data citada e não entendida nunca vira hoje nem outra data (%s)',
+    (sentido) => {
+      expect(dataPedida(entidades({ dateUnclear: true }), HOJE, sentido)).toBeNull();
+      expect(
+        dataPedida(entidades({ dateUnclear: true, dates: ['--03-10'] }), HOJE, sentido),
+      ).toBeNull();
+      expect(
+        dataPedida(entidades({ dateUnclear: true, relativeDay: 'today' }), HOJE, sentido),
+      ).toBeNull();
+    },
+  );
+
+  test.each(['acao_registrar_dose', 'acao_agendar_dose'])(
+    'CT-ASS-08: %s com data confusa pergunta a data e não grava nada',
+    async (intent) => {
+      const { perguntar, chamadas } = montar({ doses: TODAS });
+      const r = await perguntar(intent, 'a Maria tomou a BCG semana passada', {
+        vaccines: ['BCG'],
+        names: ['Maria'],
+        dateUnclear: true,
+      });
+      expect(r.texto).toMatch(/Não entendi a data/);
+      expect(r.passos).toBeUndefined();
+      expect(chamadas).toEqual([]);
+    },
+  );
+
+  test('CT-ASS-09: nascimento com data confusa pede a data completa', async () => {
+    const { perguntar } = montar();
+    const r = await perguntar('acao_adicionar_pessoa', 'adicionar Ana nascida em março', {
+      names: ['Ana'],
+      dateUnclear: true,
+    });
+    expect(r.texto).toMatch(/Não entendi a data de nascimento de Ana/);
+    expect(r.passos).toBeUndefined();
   });
 
   test('CT-ASS-05: só intenções da conta e comandos passam pelo app', () => {
