@@ -1,6 +1,7 @@
 import pytest
 
 from vacina_nlp.chatbot import COMMAND_OF_HOWTO, HOWTO_OF_COMMAND
+from vacina_nlp.classifier import load_intent_examples
 from vacina_nlp.entities import (
     date_is_unclear,
     detect_screen,
@@ -248,3 +249,114 @@ def test_ct_nlp_210_nome_composto_mesmo_em_minusculas(texto, esperado):
 )
 def test_ct_nlp_211_pedido_de_agendar_nao_vira_consulta(service, pergunta, intencao):
     assert service.chatbot.reply(pergunta).intent == intencao
+
+
+@pytest.mark.parametrize(
+    ("texto", "esperado"),
+    [
+        ("nascido em 16/09 de 2002", "2002-09-16"),
+        ("nascido em 16/09, de 2002", "2002-09-16"),
+        ("nascido em 16/9 2002", "2002-09-16"),
+        ("nascido em 16/09 de dois mil e dois", "2002-09-16"),
+        ("nascido em 16/09 do ano de 2002", "2002-09-16"),
+        ("nascido no dia 16 do 9. De 2002.", "2002-09-16"),
+        ("nascido em 16 do 9 de 2.002", "2002-09-16"),
+        ("nascido em dezesseis do nove de 2.002", "2002-09-16"),
+        ("nascido em 16 do nove de dois mil e dois", "2002-09-16"),
+        ("nascido em dezesseis do 9 de 2002", "2002-09-16"),
+        ("nascido em dezesseis do nove dois mil e dois", "2002-09-16"),
+        ("nascido em 16 do 9 de 2 mil e 2", "2002-09-16"),
+        ("nascido em 16 do 9 de 2000 e 2", "2002-09-16"),
+        ("nascido em 16 de setembro de 2.002", "2002-09-16"),
+        ("nascido em 3 do 5 de 1.998", "1998-05-03"),
+    ],
+)
+def test_ct_nlp_194_ano_nao_se_perde_com_numeros_misturados(texto, esperado):
+    assert extract_dates(texto) == [esperado]
+    assert date_is_unclear(texto) is False
+
+
+@pytest.mark.parametrize(
+    "texto",
+    [
+        "nascido em 16/09 de 02",
+        "nascido em 16/09 de mil",
+        "nascido em 16/09/02",
+    ],
+)
+def test_ct_nlp_195_data_sem_ano_com_ano_ilegivel_e_sinalizada(texto):
+    assert date_is_unclear(texto) is True
+
+
+@pytest.mark.parametrize(
+    "pedido",
+    [
+        "excluir o Eduardo",
+        "quero excluir a Maria da família",
+        "apagar a Ana",
+        "pode remover o João",
+        "você consegue excluir uma pessoa",
+        "editar o nome do Eduardo",
+        "quero editar a Maria",
+        "mudar a data de nascimento da Ana",
+        "corrigir o nome do João",
+        "você pode editar uma pessoa",
+    ],
+)
+def test_ct_nlp_212_editar_ou_excluir_pessoa_nao_vira_cadastro_nem_exclusao_da_conta(service, pedido):
+    resposta = service.chatbot.reply(pedido)
+    assert resposta.intent == "editar_ou_excluir"
+    assert "ainda não" in resposta.text
+    assert "Abrir a família" in resposta.suggestions
+
+
+@pytest.mark.parametrize(
+    "pedido",
+    [
+        "excluir minha conta",
+        "quero apagar meus dados",
+        "apagar tudo",
+        "como excluo minha conta",
+        "mudar o tema do aplicativo",
+        "mudar a data da vacina da Ana",
+        "apagar a dose da gripe",
+        "alterar minha senha",
+        "trocar a minha foto",
+    ],
+)
+def test_ct_nlp_213_pedido_sobre_conta_dose_ou_ajuste_segue_o_caminho_de_antes(service, pedido):
+    assert service.chatbot.reply(pedido).intent != "editar_ou_excluir"
+
+
+@pytest.mark.parametrize(
+    "pergunta",
+    ["o que você faz", "o que você consegue fazer", "você consegue fazer coisas no site?"],
+)
+def test_ct_nlp_214_o_assistente_diz_o_que_faz_e_o_que_ainda_nao_faz(service, pergunta):
+    resposta = service.chatbot.reply(pergunta)
+    assert resposta.intent == "ajuda_o_que_faz"
+    for trecho in ("adicionar", "registrar", "agendar", "abrir", "confirmação", "Editar e excluir"):
+        assert trecho in resposta.text, trecho
+
+
+@pytest.mark.parametrize(
+    ("sugestao", "intencao"),
+    [
+        ("Adicionar uma pessoa", "acao_adicionar_pessoa"),
+        ("Tenho vacina atrasada?", "conta_doses_atrasadas"),
+        ("Abrir o histórico", "acao_abrir_tela"),
+        ("Abrir a família", "acao_abrir_tela"),
+        ("O que você faz?", "ajuda_o_que_faz"),
+    ],
+)
+def test_ct_nlp_215_os_botoes_de_exemplo_levam_ao_que_prometem(service, sugestao, intencao):
+    assert service.chatbot.reply(sugestao).intent == intencao
+
+
+def test_ct_nlp_216_nenhuma_frase_do_dataset_cai_na_regra_de_editar_ou_excluir(service):
+    capturadas = [
+        frase
+        for frase, _ in load_intent_examples()
+        if service.chatbot._asks_to_change_a_person(frase)  # noqa: SLF001
+    ]
+    assert capturadas == []

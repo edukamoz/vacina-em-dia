@@ -44,15 +44,16 @@ function erroSimples(erro: unknown): string {
 export const WELCOME: ChatMessage = {
   id: 0,
   role: 'assistant',
-  text: 'Olá! Eu sou o assistente do Vacina em Dia. Posso explicar como usar o aplicativo, contar o que diz o Calendário Nacional de Vacinação e olhar a sua conta (quem está na família, doses atrasadas, próximas vacinas). Se você pedir, também adiciono pessoas e registro ou agendo doses, sempre depois da sua confirmação. Você pode escrever ou falar.',
+  text: 'Olá! Eu sou o assistente do Vacina em Dia. Além de tirar dúvidas, eu faço tarefas para você. É só pedir, escrevendo ou falando:\n• adicionar uma pessoa\n• registrar ou agendar uma vacina\n• abrir uma tela, como o histórico\n• ver quem está com vacina atrasada\nAntes de gravar, peço a sua confirmação. Editar e excluir eu ainda não faço.',
   reply: {
     intent: 'saudacao',
     text: '',
     confidence: 1,
     source: { name: 'Ajuda do Vacina em Dia' },
     suggestions: [
+      'O que você faz?',
+      'Adicionar uma pessoa',
       'Tenho vacina atrasada?',
-      'Qual a próxima vacina?',
       'Para que serve a BCG?',
       'Abrir o painel de gráficos',
     ],

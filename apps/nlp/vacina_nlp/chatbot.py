@@ -57,6 +57,21 @@ _NAVIGATION_VERB = re.compile(
 )
 # Pedido de agendamento no começo da frase ("agendar...", "quero agendar...").
 _SCHEDULE_REQUEST = re.compile(r"^(?:(?:quero|preciso|por favor|pode)\s+)?(?:agendar|agende|agenda)(?![a-z0-9])")
+# Pedido de editar ou excluir uma pessoa. O assistente ainda não faz isso, e o classificador
+# confundia com cadastrar ("editar o nome do Eduardo") ou com apagar a conta ("excluir a Ana").
+_EDIT_OR_DELETE = re.compile(
+    r"^(?:(?:eu|quero|preciso|gostaria de|por favor|pode|poderia|voce|consegue|da pra|da para|tem como)\s+)*"
+    r"(?:excluir|exclui|exclua|apagar|apaga|apague|remover|remove|remova|deletar|deleta|delete"
+    r"|editar|edita|edite|mudar|muda|mude|alterar|altera|altere|corrigir|corrige|corrija"
+    r"|trocar|troca|troque)(?![a-z0-9])"
+)
+# Quando o pedido é sobre outra coisa (a conta, uma dose, um ajuste), vale a classificação normal.
+_NOT_A_PERSON = re.compile(
+    r"(?<![a-z0-9])(conta|dados|tudo|historico|doses?|vacinas?|agendamentos?|lembretes?|tema|cor"
+    r"|senha|foto|tela|fonte|letra|idioma|e ?mail|aviso|avisos|notificacao|notificacoes"
+    r"|todos|todas|informacao|informacoes|registros?|usuario|cores|aparencia|app|aplicativo"
+    r"|cadastro(?! d[aeo] ))(?![a-z0-9])"
+)
 _QUESTION_CUE = re.compile(
     r"(?<![a-z0-9])(como|onde|qual|quais|quando|posso|podem|da para|tem como|por que|porque|o que)(?![a-z0-9])"
 )
@@ -171,6 +186,9 @@ class Chatbot:
         if is_general_reaction_question(text):
             return self._reactions(text, 1.0)
 
+        if self._asks_to_change_a_person(text):
+            return self._curated("editar_ou_excluir", "editar_ou_excluir", 1.0)
+
         prediction = self._classifier.predict(text)
         if prediction.confidence < self._threshold:
             # Pergunta curta que cita uma vacina ("febre amarela é para que"): explica a vacina.
@@ -193,6 +211,14 @@ class Chatbot:
         return self._curated(intent, intent, confidence, safety=intent == "orientacao_medica")
 
     # -- comandos e perguntas sobre a conta (o app responde com os dados da pessoa) -----------
+
+    def _asks_to_change_a_person(self, text: str) -> bool:
+        normalized = normalize(text)
+        return (
+            _EDIT_OR_DELETE.search(normalized) is not None
+            and _NOT_A_PERSON.search(normalized) is None
+            and not extract_vaccines(text, self._calendar)
+        )
 
     def _command_or_howto(self, intent: str, text: str) -> str:
         """Separa "como adiciono uma pessoa?" (explica) de "adicionar a Maria nascida em ..."
