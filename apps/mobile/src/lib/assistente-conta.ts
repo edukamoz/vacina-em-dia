@@ -525,10 +525,12 @@ async function alterarDose(
 
   const [primeira] = podem;
   if (podem.length === 1 && primeira) return confirmarDose(primeira);
+  // O nome falado pode valer para mais de uma vacina ("hepatite"): só o rótulo da dose não basta.
+  const variasVacinas = new Set(podem.map((dose) => dose.vaccine)).size > 1;
   return {
-    texto: `${alvo.name} tem ${podem.length} doses em aberto dessa vacina. Qual delas?`,
+    texto: `${alvo.name} tem ${podem.length} doses em aberto ${variasVacinas ? 'das vacinas parecidas' : 'dessa vacina'}. Qual delas?`,
     passos: podem.slice(0, 6).map((dose) => ({
-      rotulo: dose.doseLabel,
+      rotulo: variasVacinas ? nomeDaDose(dose) : dose.doseLabel,
       variante: 'secundario' as const,
       executar: async () => confirmarDose(dose),
     })),
