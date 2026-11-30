@@ -168,6 +168,8 @@ A primeira tela escolhe o desenho por `lib/ambiente.ts` (`useAmbiente`):
 
 **Capítulos na rolagem (B81, parte 1B, 29/11/2026).** No computador, a folha com a foto e a cor de cada pessoa sobe por cima da anterior no ritmo da rolagem; as folhas são opacas, então nunca há duas pessoas sobrepostas. O texto e o cartão trocam por tempo (350 ms) para não ficarem apagados quando a rolagem para. O marcador tem um botão por pessoa (pelo menos 48 dp), com uma barra de progresso; o escolhido se distingue por borda, texto em destaque e estado anunciado. Tocar rola até o capítulo. A seção mede a própria posição na tela; antes, a medida dava sempre zero e a Mariana não aparecia enquanto a seção estava presa.
 
+**Recursos (B81, parte 1C, 30/11/2026).** Cada cartão de "O que o app faz" entra uma vez, quando aparece na tela (`AparecerNaTela`, 400 ms, com 80 ms entre vizinhos); sem como saber se apareceu, o conteúdo não é escondido. No computador com mouse, um brilho de 12% da cor do tema acompanha o ponteiro **atrás do texto** (`BrilhoDoMouse`). O brilho não existe no toque, com "Reduzir movimento" nem no Alto contraste.
+
 No computador, o lembrete e o botão de voz que cercam a foto acompanham a rolagem devagar (paralaxe) e as ondas de voz sobem e descem; os capítulos de Para quem é ficam presos à tela e trocam a cada terço da rolagem. Tudo para com "Reduzir movimento" e no Alto contraste (os capítulos viram uma lista, sem prender a rolagem).
 
 ## 3. Componentes base
