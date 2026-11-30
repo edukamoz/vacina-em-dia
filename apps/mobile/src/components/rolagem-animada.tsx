@@ -1,5 +1,19 @@
-import { createContext, useContext, useMemo, useRef, useState, type ReactNode } from 'react';
-import { Animated, useWindowDimensions, View, type LayoutChangeEvent } from 'react-native';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
+import {
+  Animated,
+  useWindowDimensions,
+  View,
+  type LayoutChangeEvent,
+  type ScrollView,
+} from 'react-native';
 import { useMovimentoReduzido } from '../theme/theme-provider';
 import { DURACAO, RolagemAnimadaBase, VistaAnimada } from './animacao';
 
@@ -14,12 +28,24 @@ export function usePosicaoDaRolagem(): Animated.Value | null {
   return useContext(PosicaoDaRolagem);
 }
 
+/** Leva a rolagem até uma posição, em pixels. */
+type RolarAte = (y: number) => void;
+
+const ComandoDaRolagem = createContext<RolarAte | null>(null);
+
+/** Função que rola a página até uma posição; `null` fora de uma `RolagemAnimada`. */
+export function useRolarAte(): RolarAte | null {
+  return useContext(ComandoDaRolagem);
+}
+
 /**
  * Rolagem que informa a posição aos filhos. É o que dá o "revelar na rolagem" e a paralaxe da tela
  * de apresentação; as outras telas usam a rolagem comum.
  */
 export function RolagemAnimada({ children }: { children: ReactNode }) {
   const posicao = useRef(new Animated.Value(0)).current;
+  const rolagem = useRef<ScrollView>(null);
+  const rolarAte = useCallback((y: number) => rolagem.current?.scrollTo({ y, animated: true }), []);
   const aoRolar = useMemo(
     () =>
       Animated.event([{ nativeEvent: { contentOffset: { y: posicao } } }], {
@@ -29,9 +55,11 @@ export function RolagemAnimada({ children }: { children: ReactNode }) {
   );
   return (
     <PosicaoDaRolagem.Provider value={posicao}>
-      <RolagemAnimadaBase onScroll={aoRolar} scrollEventThrottle={16}>
-        {children}
-      </RolagemAnimadaBase>
+      <ComandoDaRolagem.Provider value={rolarAte}>
+        <RolagemAnimadaBase ref={rolagem} onScroll={aoRolar} scrollEventThrottle={16}>
+          {children}
+        </RolagemAnimadaBase>
+      </ComandoDaRolagem.Provider>
     </PosicaoDaRolagem.Provider>
   );
 }

@@ -238,9 +238,7 @@ export function LandingWeb({ compacta }: { compacta: boolean }) {
             </Texto>
           </View>
         </View>
-        <View className={`${SECAO} pb-xxl`}>
-          <CapitulosDeFases preso={expandido} />
-        </View>
+        <CapitulosDeFases preso={expandido} className={`${SECAO} pb-xxl`} />
 
         <View nativeID={ANCORA.recursos} className={`${SECAO} gap-xl py-xxl`}>
           <View className="max-w-[760px] gap-sm">
