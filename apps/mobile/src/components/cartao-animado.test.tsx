@@ -1,5 +1,5 @@
 import { act, render, screen } from '@testing-library/react-native';
-import { Platform, Text } from 'react-native';
+import { Animated, Platform, Text } from 'react-native';
 import * as tema from '../theme/theme-provider';
 import { AparecerNaTela, BrilhoDoMouse, ouvirMouseNoCartao } from './cartao-animado';
 
@@ -58,6 +58,45 @@ describe('cartões de "O que o app faz" (apresentação)', () => {
       await act(async () => estado.avisar?.(aviso(true)));
       expect(estado.desligado).toBe(true);
       expect(screen.getByText('conteúdo')).toBeOnTheScreen();
+    } finally {
+      desfazer();
+    }
+  });
+
+  test.each([
+    ['sem intervalo definido, usa 80 ms', undefined, 160],
+    ['com intervalo de 500 ms, um bloco por vez', 500, 1000],
+  ])('CT-APP-A15: %s', async (_nome, intervalo, atraso) => {
+    jest.spyOn(tema, 'useMovimentoReduzido').mockReturnValue(false);
+    const tempo = jest.spyOn(Animated, 'timing');
+    const { estado, desfazer } = comObservador();
+    try {
+      await render(
+        <AparecerNaTela indice={2} intervalo={intervalo}>
+          <Text>frase</Text>
+        </AparecerNaTela>,
+      );
+      await act(async () => estado.avisar?.(aviso(true)));
+      expect(tempo.mock.calls.at(-1)?.[1]).toMatchObject({ delay: atraso, toValue: 1 });
+    } finally {
+      desfazer();
+    }
+  });
+
+  test.each([
+    ['a faixa "abre": também cresce de 94% até o tamanho normal', true, 2],
+    ['os demais blocos só sobem', false, 1],
+  ])('CT-APP-A16: %s', async (_nome, abrir, quantas) => {
+    jest.spyOn(tema, 'useMovimentoReduzido').mockReturnValue(false);
+    const { desfazer } = comObservador();
+    try {
+      await render(
+        <AparecerNaTela abrir={abrir} testID="caixa">
+          <Text>faixa</Text>
+        </AparecerNaTela>,
+      );
+      const estilos = [screen.getByTestId('caixa').props['style']].flat(3);
+      expect(Object.assign({}, ...estilos).transform).toHaveLength(quantas);
     } finally {
       desfazer();
     }

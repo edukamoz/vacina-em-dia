@@ -27,15 +27,21 @@ function daParaObservar(): boolean {
  * "Reduzir movimento", ou quando não há como saber se apareceu, o conteúdo nunca é escondido.
  *
  * @param props.indice - Posição do bloco na fila de entrada.
+ * @param props.intervalo - Atraso entre uma posição e a seguinte, em milissegundos (80 por padrão).
+ * @param props.abrir - Além de subir, o bloco cresce de 94% até o tamanho normal.
  * @param props.className - Classes de leiaute da caixa (por exemplo, a largura na grade).
  */
 export function AparecerNaTela({
   indice = 0,
+  intervalo = DURACAO.micro,
+  abrir = false,
   className = '',
   testID,
   children,
 }: {
   indice?: number;
+  intervalo?: number;
+  abrir?: boolean;
   className?: string;
   testID?: string;
   children: ReactNode;
@@ -55,7 +61,7 @@ export function AparecerNaTela({
       const animacao = Animated.timing(progresso, {
         toValue: 1,
         duration: DURACAO.lenta,
-        delay: indice * DURACAO.micro,
+        delay: indice * intervalo,
         easing: CURVA.padrao,
         useNativeDriver: USA_DRIVER_NATIVO,
       });
@@ -74,7 +80,7 @@ export function AparecerNaTela({
     );
     observador.observe(caixa.current as unknown as Element);
     return () => observador.disconnect();
-  }, [animar, apareceu, indice, progresso]);
+  }, [animar, apareceu, indice, intervalo, progresso]);
 
   return (
     <View ref={caixa} className={className}>
@@ -85,6 +91,9 @@ export function AparecerNaTela({
           opacity: progresso,
           transform: [
             { translateY: progresso.interpolate({ inputRange: [0, 1], outputRange: [24, 0] }) },
+            ...(abrir
+              ? [{ scale: progresso.interpolate({ inputRange: [0, 1], outputRange: [0.94, 1] }) }]
+              : []),
           ],
         }}
       >
