@@ -1548,6 +1548,27 @@
    "curto": "Voz pelo Google Speech-to-Text"
   },
   {
+   "id": "B81",
+   "jira": null,
+   "titulo": "Como visitante, quero uma página de apresentação que conte a história de uma família conforme eu rolo, para entender o app sem perder a leitura fácil",
+   "epico": "E9",
+   "prioridade": "Should",
+   "personas": "PE1, PE2, PE3",
+   "requisitos": "RNF04, RNF09",
+   "criterios": [
+    "Parte 1A: o título e a abertura entram em sequência e, no computador com mouse, foto e enfeites ganham profundidade.",
+    "Parte 1B: os capítulos de Para quem é acompanham a rolagem, com marcador de progresso clicável.",
+    "Partes 1C e 1D (se houver tempo): recursos entram em sequência; privacidade e faixa final ganham destaque.",
+    "Com Reduzir movimento ou Alto contraste tudo fica parado e completo; os efeitos de mouse são só decoração e não há mudança na rolagem do navegador.",
+    "Sem dependência nova."
+   ],
+   "estado": "Em andamento",
+   "sprint": null,
+   "evidencia": "",
+   "nota": "Proposta aprovada em 29/11/2026.",
+   "curto": "Apresentação animada pela rolagem"
+  },
+  {
    "id": "B48",
    "jira": null,
    "titulo": "Como usuária, quero confirmar meu e-mail ao me cadastrar, para ninguém usar o meu endereço",

@@ -99,6 +99,49 @@ export function Entrada({ indice = 0, children }: { indice?: number; children: R
 }
 
 /**
+ * Linha de um título que sobe de dentro de uma "janela" e aparece, uma de cada vez. Com "Reduzir
+ * movimento" a linha já está no lugar, sem nenhuma camada extra.
+ *
+ * @param props.indice - Ordem da linha; cada posição atrasa `micro` (80 ms).
+ */
+export function LinhaQueSobe({ indice = 0, children }: { indice?: number; children: ReactNode }) {
+  const reduzido = useMovimentoReduzido();
+  const progresso = useRef(new Animated.Value(reduzido ? 1 : 0)).current;
+
+  useEffect(() => {
+    if (reduzido) {
+      progresso.setValue(1);
+      return undefined;
+    }
+    const animacao = Animated.timing(progresso, {
+      toValue: 1,
+      duration: DURACAO.enfase,
+      delay: indice * DURACAO.micro,
+      easing: CURVA.padrao,
+      useNativeDriver: USA_DRIVER_NATIVO,
+    });
+    animacao.start();
+    return () => animacao.stop();
+  }, [reduzido, indice, progresso]);
+
+  if (reduzido) return <>{children}</>;
+  return (
+    <View style={{ overflow: 'hidden' }}>
+      <VistaAnimada
+        style={{
+          opacity: progresso,
+          transform: [
+            { translateY: progresso.interpolate({ inputRange: [0, 1], outputRange: [48, 0] }) },
+          ],
+        }}
+      >
+        {children}
+      </VistaAnimada>
+    </View>
+  );
+}
+
+/**
  * Valor que sobe de 0 até `final` em `duracao` ms, desacelerando. Com "Reduzir movimento" (ou no
  * primeiro quadro de um teste) vale `final` direto.
  *

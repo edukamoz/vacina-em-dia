@@ -586,6 +586,7 @@ Backlog organizado em épicos, com prioridade (MoSCoW), critérios de aceite, re
 | B59 | novo | Como usuária, quero ver as notícias recentes de saúde e vacinação do Ministério da Saúde, para me manter informada sem sair do app | Should | Concluído | Sprint 3 |
 | B60 | novo | Como usuária, quero ver a situação das vacinas da família em gráficos, para entender num relance o que já foi tomado, o que está atrasado e o que vem pela frente | Should | Concluído | Sprint 3 |
 | B77 | novo | Como usuária, quero um app com o visual mais claro, bonito e fácil de usar, mantendo a acessibilidade, para achar e fazer o que preciso com poucos toques | Should | Em andamento | Sprint 6 |
+| B81 | novo | Como visitante, quero uma página de apresentação que conte a história de uma família conforme eu rolo, para entender o app sem perder a leitura fácil | Should | Em andamento | - |
 
 **B41** (todas; requisitos: RNF04)
 
@@ -718,6 +719,15 @@ Backlog organizado em épicos, com prioridade (MoSCoW), critérios de aceite, re
 - Capturas e documentações atualizadas.
 - Evidência: ADR-036; docs/04-design-system.md seção 10; PRs #276 a #284 e o de fechamento; CT-UI-16 a 23, CT-LAY-27 a 30, CT-APP-K13 a K19, CT-E2E-A11Y-L e CT-E2E-A11Y-R
 - Atenção: Protótipo aprovado em 16/11/2026 (quadro "Vacina em Dia: novo design", no Claude). Decisão do autor: começar já, antes da entrega de 19/11. As capturas das documentações precisam ser refeitas no PR 9.
+
+**B81** (PE1, PE2, PE3; requisitos: RNF04, RNF09)
+
+- Parte 1A: o título e a abertura entram em sequência e, no computador com mouse, foto e enfeites ganham profundidade.
+- Parte 1B: os capítulos de Para quem é acompanham a rolagem, com marcador de progresso clicável.
+- Partes 1C e 1D (se houver tempo): recursos entram em sequência; privacidade e faixa final ganham destaque.
+- Com Reduzir movimento ou Alto contraste tudo fica parado e completo; os efeitos de mouse são só decoração e não há mudança na rolagem do navegador.
+- Sem dependência nova.
+- Atenção: Proposta aprovada em 29/11/2026.
 
 ## Não migrados do Jira
 

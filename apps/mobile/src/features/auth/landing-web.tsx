@@ -1,6 +1,7 @@
 import { useRouter } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
+import { Entrada, LinhaQueSobe } from '../../components/animacao';
 import { Bolha } from '../../components/bolha';
 import { Botao } from '../../components/botao';
 import { Cartao } from '../../components/cartao';
@@ -131,44 +132,74 @@ export function LandingWeb({ compacta }: { compacta: boolean }) {
             className={`${SECAO} relative gap-xxl pb-[64px] pt-[32px] expandido:flex-row expandido:items-center expandido:gap-[48px] expandido:pb-[80px] expandido:pt-[36px]`}
           >
             <View className="gap-xl expandido:flex-[6]">
-              <View className="flex-row items-center gap-sm self-start rounded-selo bg-primariaSuave py-xs pl-xs pr-md">
-                <View
-                  aria-hidden
-                  className="h-[26px] w-[26px] items-center justify-center rounded-selo bg-primaria"
-                >
-                  <Icone nome="info" cor={cores.sobrePrimaria} tamanho={16} />
+              <Entrada indice={0}>
+                <View className="flex-row items-center gap-sm self-start rounded-selo bg-primariaSuave py-xs pl-xs pr-md">
+                  <View
+                    aria-hidden
+                    className="h-[26px] w-[26px] items-center justify-center rounded-selo bg-primaria"
+                  >
+                    <Icone nome="info" cor={cores.sobrePrimaria} tamanho={16} />
+                  </View>
+                  <Texto variante="rotulo" className="text-primaria">
+                    Segue o Calendário Nacional de Vacinação 2026
+                  </Texto>
                 </View>
-                <Texto variante="rotulo" className="text-primaria">
-                  Segue o Calendário Nacional de Vacinação 2026
-                </Texto>
+              </Entrada>
+              {/* As linhas entram uma de cada vez; o leitor de tela ouve um título só. */}
+              <View
+                accessible
+                accessibilityRole="header"
+                accessibilityLabel="As vacinas da sua família, em dia"
+              >
+                <LinhaQueSobe indice={1}>
+                  <Texto
+                    variante={expandido ? 'exibicao' : 'titulo1'}
+                    importantForAccessibility="no"
+                  >
+                    As vacinas da sua
+                  </Texto>
+                </LinhaQueSobe>
+                <LinhaQueSobe indice={2}>
+                  <Texto
+                    variante={expandido ? 'exibicao' : 'titulo1'}
+                    importantForAccessibility="no"
+                  >
+                    {'família, '}
+                    <Texto variante={expandido ? 'exibicao' : 'titulo1'} className="text-primaria">
+                      em dia
+                    </Texto>
+                  </Texto>
+                </LinhaQueSobe>
               </View>
-              <Texto variante={expandido ? 'exibicao' : 'titulo1'} accessibilityRole="header">
-                {'As vacinas da sua família, '}
-                <Texto variante={expandido ? 'exibicao' : 'titulo1'} className="text-primaria">
-                  em dia
+              <Entrada indice={4}>
+                <Texto variante={expandido ? 'destaque' : 'corpo'} className="text-textoSecundario">
+                  Veja o que está pendente, agendado ou atrasado para cada pessoa da casa. Receba
+                  lembretes e tire dúvidas falando. Tudo em letras grandes, para ler sem esforço.
                 </Texto>
-              </Texto>
-              <Texto variante={expandido ? 'destaque' : 'corpo'} className="text-textoSecundario">
-                Veja o que está pendente, agendado ou atrasado para cada pessoa da casa. Receba
-                lembretes e tire dúvidas falando. Tudo em letras grandes, para ler sem esforço.
-              </Texto>
-              <View className="flex-row flex-wrap gap-md">
-                <Botao titulo="Criar conta grátis" onPress={() => router.push('/criar-conta')} />
-                <Botao
-                  titulo="Já tenho conta"
-                  variante="secundario"
-                  onPress={() => router.push('/entrar')}
-                />
-              </View>
-              <View className="flex-row items-center gap-sm">
-                <Icone nome="info" cor={cores.primaria} tamanho={20} />
-                <Texto variante="apoio" className="flex-1 text-textoSecundario">
-                  Sem CPF. Você pode excluir a conta quando quiser.
-                </Texto>
-              </View>
+              </Entrada>
+              <Entrada indice={5}>
+                <View className="flex-row flex-wrap gap-md">
+                  <Botao titulo="Criar conta grátis" onPress={() => router.push('/criar-conta')} />
+                  <Botao
+                    titulo="Já tenho conta"
+                    variante="secundario"
+                    onPress={() => router.push('/entrar')}
+                  />
+                </View>
+              </Entrada>
+              <Entrada indice={6}>
+                <View className="flex-row items-center gap-sm">
+                  <Icone nome="info" cor={cores.primaria} tamanho={20} />
+                  <Texto variante="apoio" className="flex-1 text-textoSecundario">
+                    Sem CPF. Você pode excluir a conta quando quiser.
+                  </Texto>
+                </View>
+              </Entrada>
             </View>
             <View className="gap-md expandido:flex-[5]">
-              <PalcoDaAbertura flutuantes={expandido && !altoContraste} />
+              <Entrada indice={3}>
+                <PalcoDaAbertura flutuantes={expandido && !altoContraste} />
+              </Entrada>
               <Texto variante="apoio" className="text-center text-textoSecundario">
                 Exemplo com dados inventados. As pessoas das fotos são fictícias, geradas por
                 inteligência artificial.
