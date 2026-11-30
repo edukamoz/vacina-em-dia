@@ -166,6 +166,8 @@ A primeira tela escolhe o desenho por `lib/ambiente.ts` (`useAmbiente`):
 
 **Abertura (B81, parte 1A, 29/11/2026).** O selo, as duas linhas do título, o texto, os botões e o palco entram em sequência (`Entrada` e `LinhaQueSobe`); o leitor de tela ouve um título só. No computador **com mouse**, o sol, o arco, a foto e os dois avisos decorativos se deslocam de 6 a 20 px conforme o ponteiro (`Camada` e `useProfundidadeDoMouse`). O cartão da BCG fica parado, porque tem um botão. O efeito não liga no toque, no celular, com "Reduzir movimento" nem no Alto contraste, e não muda a rolagem.
 
+**Capítulos na rolagem (B81, parte 1B, 29/11/2026).** No computador, a folha com a foto e a cor de cada pessoa sobe por cima da anterior no ritmo da rolagem; as folhas são opacas, então nunca há duas pessoas sobrepostas. O texto e o cartão trocam por tempo (350 ms) para não ficarem apagados quando a rolagem para. O marcador tem um botão por pessoa (pelo menos 48 dp), com uma barra de progresso; o escolhido se distingue por borda, texto em destaque e estado anunciado. Tocar rola até o capítulo. A seção mede a própria posição na tela; antes, a medida dava sempre zero e a Mariana não aparecia enquanto a seção estava presa.
+
 No computador, o lembrete e o botão de voz que cercam a foto acompanham a rolagem devagar (paralaxe) e as ondas de voz sobem e descem; os capítulos de Para quem é ficam presos à tela e trocam a cada terço da rolagem. Tudo para com "Reduzir movimento" e no Alto contraste (os capítulos viram uma lista, sem prender a rolagem).
 
 ## 3. Componentes base

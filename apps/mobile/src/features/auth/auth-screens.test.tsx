@@ -1,6 +1,7 @@
 import { act, fireEvent, screen, waitFor, within } from '@testing-library/react-native';
 import type { ReactElement } from 'react';
 import { Dimensions, Platform } from 'react-native';
+import * as tema from '../../theme/theme-provider';
 import { AccountScreen } from '../account/account-screen';
 import {
   ACCEPTED,
@@ -136,6 +137,35 @@ describe('apresentação no site (computador)', () => {
     expect(screen.getByLabelText('Tamanho do texto')).toBeOnTheScreen();
     expect(screen.getByLabelText('Tema')).toBeOnTheScreen();
     expect(screen.getByRole('switch', { name: 'Reduzir movimento' })).toBeOnTheScreen();
+  });
+});
+
+describe('apresentação no site: capítulos presos à rolagem', () => {
+  // A seção só prende em janela de computador.
+  beforeEach(() => {
+    jest
+      .spyOn(Dimensions, 'get')
+      .mockReturnValue({ width: 1440, height: 900, scale: 1, fontScale: 1 });
+  });
+  afterEach(() => jest.restoreAllMocks());
+
+  test('CT-APP-A09: começa na Mariana e o marcador troca de pessoa', async () => {
+    jest.spyOn(tema, 'useMovimentoReduzido').mockReturnValue(false);
+    await renderScreen(<LandingWeb compacta={false} />, createFakeFetch({}).fetchFn);
+    expect(screen.getByTestId('capitulos-presos')).toBeOnTheScreen();
+    const mariana = screen.getByRole('button', { name: 'Ver Mariana' });
+    expect(mariana).toBeSelected();
+    await fireEvent.press(screen.getByRole('button', { name: 'Ver Sr. José' }));
+    expect(screen.getByRole('button', { name: 'Ver Sr. José' })).toBeSelected();
+    expect(screen.getByRole('button', { name: 'Ver Mariana' })).not.toBeSelected();
+  });
+
+  test('CT-APP-A10: com Reduzir movimento os três aparecem em lista, sem marcador', async () => {
+    jest.spyOn(tema, 'useMovimentoReduzido').mockReturnValue(true);
+    await renderScreen(<LandingWeb compacta={false} />, createFakeFetch({}).fetchFn);
+    expect(screen.queryByTestId('capitulos-presos')).not.toBeOnTheScreen();
+    expect(screen.queryByRole('button', { name: 'Ver Mariana' })).not.toBeOnTheScreen();
+    expect(screen.getByRole('header', { name: 'Pergunte em voz alta' })).toBeOnTheScreen();
   });
 });
 
