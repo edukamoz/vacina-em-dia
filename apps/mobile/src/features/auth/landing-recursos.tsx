@@ -3,6 +3,7 @@ import { Animated, Easing, View } from 'react-native';
 import Svg, { Circle, G, Path } from 'react-native-svg';
 import { VistaAnimada } from '../../components/animacao';
 import { Cartao } from '../../components/cartao';
+import { AparecerNaTela, BrilhoDoMouse } from '../../components/cartao-animado';
 import { Icone } from '../../components/icone';
 import { Texto } from '../../components/texto';
 import { useMovimentoReduzido, useThemeColors, useVisual } from '../../theme/theme-provider';
@@ -182,7 +183,8 @@ function AnelDeExemplo() {
 
 /**
  * "O que o app faz": grade de recursos com visuais de interface (dados de exemplo): o assistente de
- * voz em destaque, os lembretes, o código de convite, o mapa de postos e o gráfico da família.
+ * voz em destaque, os lembretes, o código de convite, o mapa de postos e o gráfico da família. Os
+ * cartões entram em sequência quando aparecem na tela e, com mouse, têm um brilho que o acompanha.
  */
 export function RecursosDoApp() {
   const cores = useThemeColors();
@@ -191,87 +193,102 @@ export function RecursosDoApp() {
   return (
     <View className="gap-lg">
       <View className="gap-lg expandido:flex-row">
-        <View
-          style={[gradienteMarca, sombra(2)]}
-          className={`${cartao} min-h-[340px] bg-primaria expandido:flex-[7] ${
-            altoContraste ? 'border-altoContraste border-borda' : ''
-          }`}
-        >
-          <Texto variante="titulo2" className="text-sobrePrimaria" accessibilityRole="header">
-            Assistente por voz
-          </Texto>
-          <Texto className="text-sobrePrimaria">
-            Pergunte falando ou escrevendo. As respostas são curadas e citam a fonte oficial. O app
-            não dá orientação médica.
-          </Texto>
-          <View className="gap-sm pt-sm">
-            <View className="max-w-[92%] self-start rounded-[22px] bg-superficieSuave px-lg py-md">
-              <Texto>Quando é a próxima dose da Helena?</Texto>
+        <AparecerNaTela indice={0} className="expandido:flex-[7]">
+          <View
+            style={[gradienteMarca, sombra(2)]}
+            className={`${cartao} min-h-[340px] grow bg-primaria ${
+              altoContraste ? 'border-altoContraste border-borda' : ''
+            }`}
+          >
+            <BrilhoDoMouse cor={cores.sobrePrimaria} />
+            <Texto variante="titulo2" className="text-sobrePrimaria" accessibilityRole="header">
+              Assistente por voz
+            </Texto>
+            <Texto className="text-sobrePrimaria">
+              Pergunte falando ou escrevendo. As respostas são curadas e citam a fonte oficial. O
+              app não dá orientação médica.
+            </Texto>
+            <View className="gap-sm pt-sm">
+              <View className="max-w-[92%] self-start rounded-[22px] bg-superficieSuave px-lg py-md">
+                <Texto>Quando é a próxima dose da Helena?</Texto>
+              </View>
+              <View className="max-w-[92%] self-end rounded-[22px] bg-superficie px-lg py-md">
+                <Texto>A próxima é a Covid-19, reforço, agendada para 25/11/2026.</Texto>
+                <Texto variante="rotulo" className="text-textoSecundario">
+                  Fonte: Calendário Nacional de Vacinação, Ministério da Saúde
+                </Texto>
+              </View>
             </View>
-            <View className="max-w-[92%] self-end rounded-[22px] bg-superficie px-lg py-md">
-              <Texto>A próxima é a Covid-19, reforço, agendada para 25/11/2026.</Texto>
-              <Texto variante="rotulo" className="text-textoSecundario">
-                Fonte: Calendário Nacional de Vacinação, Ministério da Saúde
+            <View className="mt-auto flex-row items-center gap-md pt-md">
+              <View
+                aria-hidden
+                className="h-[54px] w-[54px] items-center justify-center rounded-selo bg-superficie"
+              >
+                <Icone nome="voz" cor={cores.primaria} tamanho={26} />
+              </View>
+              <Ondas cor={cores.sobrePrimaria} barras={7} altura={30} />
+              <Texto variante="corpoNegrito" className="text-sobrePrimaria">
+                Ouvindo
               </Texto>
             </View>
           </View>
-          <View className="mt-auto flex-row items-center gap-md pt-md">
-            <View
-              aria-hidden
-              className="h-[54px] w-[54px] items-center justify-center rounded-selo bg-superficie"
-            >
-              <Icone nome="voz" cor={cores.primaria} tamanho={26} />
-            </View>
-            <Ondas cor={cores.sobrePrimaria} barras={7} altura={30} />
-            <Texto variante="corpoNegrito" className="text-sobrePrimaria">
-              Ouvindo
+        </AparecerNaTela>
+        <AparecerNaTela indice={1} className="expandido:flex-[5]">
+          <Cartao className={`${cartao} grow`}>
+            <BrilhoDoMouse cor={cores.primaria} />
+            <QuadroDeIcone icone="lembrete" />
+            <Texto variante="titulo3" accessibilityRole="header">
+              Lembretes que não expõem ninguém
             </Texto>
-          </View>
-        </View>
-        <Cartao className={`${cartao} expandido:flex-[5]`}>
-          <QuadroDeIcone icone="lembrete" />
-          <Texto variante="titulo3" accessibilityRole="header">
-            Lembretes que não expõem ninguém
-          </Texto>
-          <Texto className="text-textoSecundario">
-            Aviso às 8h, no dia da vacina e na antecedência que você escolher. O e-mail traz só a
-            quantidade de vacinas, sem nomes.
-          </Texto>
-        </Cartao>
+            <Texto className="text-textoSecundario">
+              Aviso às 8h, no dia da vacina e na antecedência que você escolher. O e-mail traz só a
+              quantidade de vacinas, sem nomes.
+            </Texto>
+          </Cartao>
+        </AparecerNaTela>
       </View>
       <View className="gap-lg expandido:flex-row">
-        <Cartao className={`${cartao} expandido:flex-1`}>
-          <Texto variante="titulo3" accessibilityRole="header">
-            Vários responsáveis
-          </Texto>
-          <Texto className="text-textoSecundario">Convide quem cuida junto, com um código.</Texto>
-          <View className="mt-auto flex-row items-center justify-between gap-md rounded-cartao border-padrao border-dashed border-borda px-lg py-md">
-            <View>
-              <Texto variante="rotulo" className="text-textoSecundario">
-                Código de convite (exemplo)
-              </Texto>
-              <Texto variante="titulo2">K7M 4QX</Texto>
+        <AparecerNaTela indice={0} className="expandido:flex-1">
+          <Cartao className={`${cartao} grow`}>
+            <BrilhoDoMouse cor={cores.primaria} />
+            <Texto variante="titulo3" accessibilityRole="header">
+              Vários responsáveis
+            </Texto>
+            <Texto className="text-textoSecundario">Convide quem cuida junto, com um código.</Texto>
+            <View className="mt-auto flex-row items-center justify-between gap-md rounded-cartao border-padrao border-dashed border-borda px-lg py-md">
+              <View>
+                <Texto variante="rotulo" className="text-textoSecundario">
+                  Código de convite (exemplo)
+                </Texto>
+                <Texto variante="titulo2">K7M 4QX</Texto>
+              </View>
             </View>
-          </View>
-        </Cartao>
-        <Cartao className={`${cartao} expandido:flex-1`}>
-          <Texto variante="titulo3" accessibilityRole="header">
-            Postos de saúde
-          </Texto>
-          <Texto className="text-textoSecundario">
-            Veja os postos da região no mapa, escolha o mais perto e trace a rota.
-          </Texto>
-          <MapaDeExemplo />
-        </Cartao>
-        <Cartao className={`${cartao} expandido:flex-1`}>
-          <Texto variante="titulo3" accessibilityRole="header">
-            Painel da família
-          </Texto>
-          <Texto className="text-textoSecundario">
-            A situação das vacinas em um gráfico simples.
-          </Texto>
-          <AnelDeExemplo />
-        </Cartao>
+          </Cartao>
+        </AparecerNaTela>
+        <AparecerNaTela indice={1} className="expandido:flex-1">
+          <Cartao className={`${cartao} grow`}>
+            <BrilhoDoMouse cor={cores.primaria} />
+            <Texto variante="titulo3" accessibilityRole="header">
+              Postos de saúde
+            </Texto>
+            <Texto className="text-textoSecundario">
+              Veja os postos da região no mapa, escolha o mais perto e trace a rota.
+            </Texto>
+            <MapaDeExemplo />
+          </Cartao>
+        </AparecerNaTela>
+        <AparecerNaTela indice={2} className="expandido:flex-1">
+          <Cartao className={`${cartao} grow`}>
+            <BrilhoDoMouse cor={cores.primaria} />
+            <Texto variante="titulo3" accessibilityRole="header">
+              Painel da família
+            </Texto>
+            <Texto className="text-textoSecundario">
+              A situação das vacinas em um gráfico simples.
+            </Texto>
+            <AnelDeExemplo />
+          </Cartao>
+        </AparecerNaTela>
       </View>
     </View>
   );
