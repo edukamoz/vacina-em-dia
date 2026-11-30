@@ -164,6 +164,8 @@ A primeira tela escolhe o desenho por `lib/ambiente.ts` (`useAmbiente`):
 | `web-pequena` | site no celular ou em janela estreita | Página compacta: palco de foto, capítulos um abaixo do outro, cartão "Leve no celular" e botão Criar conta fixo no pé |
 | `app` | Android, iOS ou site instalado (PWA, `display-mode: standalone`) | Abertura enxuta: marca, pessoas e uma folha com "Criar conta" e "Já tenho conta" |
 
+**Abertura (B81, parte 1A, 29/11/2026).** O selo, as duas linhas do título, o texto, os botões e o palco entram em sequência (`Entrada` e `LinhaQueSobe`); o leitor de tela ouve um título só. No computador **com mouse**, o sol, o arco, a foto e os dois avisos decorativos se deslocam de 6 a 20 px conforme o ponteiro (`Camada` e `useProfundidadeDoMouse`). O cartão da BCG fica parado, porque tem um botão. O efeito não liga no toque, no celular, com "Reduzir movimento" nem no Alto contraste, e não muda a rolagem.
+
 No computador, o lembrete e o botão de voz que cercam a foto acompanham a rolagem devagar (paralaxe) e as ondas de voz sobem e descem; os capítulos de Para quem é ficam presos à tela e trocam a cada terço da rolagem. Tudo para com "Reduzir movimento" e no Alto contraste (os capítulos viram uma lista, sem prender a rolagem).
 
 ## 3. Componentes base
