@@ -1,7 +1,8 @@
 import { useRouter } from 'expo-router';
 import { useWindowDimensions, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { Entrada, LinhaQueSobe } from '../../components/animacao';
+import { DURACAO, Entrada, LinhaQueSobe } from '../../components/animacao';
+import { AparecerNaTela } from '../../components/cartao-animado';
 import { Bolha } from '../../components/bolha';
 import { Botao } from '../../components/botao';
 import { Cartao } from '../../components/cartao';
@@ -265,26 +266,28 @@ export function LandingWeb({ compacta }: { compacta: boolean }) {
             accessibilityRole="header"
             accessibilityLabel="Sem CPF. Sem cartão do SUS. Exclua quando quiser."
           >
-            {SEM.map(({ texto, cor }) => (
-              <Texto key={texto} variante="exibicao" className={cor} importantForAccessibility="no">
-                {texto}
-              </Texto>
+            {/* Uma frase de cada vez, com meio segundo entre elas. */}
+            {SEM.map(({ texto, cor }, indice) => (
+              <AparecerNaTela key={texto} indice={indice} intervalo={DURACAO.enfase}>
+                <Texto variante="exibicao" className={cor} importantForAccessibility="no">
+                  {texto}
+                </Texto>
+              </AparecerNaTela>
             ))}
           </View>
           <View className="gap-lg pt-md expandido:flex-row expandido:gap-xl">
-            {GARANTIAS.map(({ titulo, texto }) => (
-              <View
-                key={titulo}
-                className="gap-xs border-t-padrao border-texto pt-md expandido:flex-1"
-              >
-                <Texto variante="corpoNegrito">{titulo}</Texto>
-                <Texto className="text-textoSecundario">{texto}</Texto>
-              </View>
+            {GARANTIAS.map(({ titulo, texto }, indice) => (
+              <AparecerNaTela key={titulo} indice={indice} className="expandido:flex-1">
+                <View className="grow gap-xs border-t-padrao border-texto pt-md">
+                  <Texto variante="corpoNegrito">{titulo}</Texto>
+                  <Texto className="text-textoSecundario">{texto}</Texto>
+                </View>
+              </AparecerNaTela>
             ))}
           </View>
         </View>
 
-        <View className={`${SECAO} pb-xl`}>
+        <AparecerNaTela abrir className={`${SECAO} pb-xl`}>
           <View
             style={[gradienteMarca, sombra(2)]}
             className="gap-xl overflow-hidden rounded-folha bg-primaria p-xl expandido:flex-row expandido:items-center expandido:justify-between expandido:p-[56px]"
@@ -307,7 +310,7 @@ export function LandingWeb({ compacta }: { compacta: boolean }) {
               />
             </View>
           </View>
-        </View>
+        </AparecerNaTela>
 
         <View
           className={`${SECAO} gap-md border-t-fina border-bordaSuave pb-xxl pt-xl expandido:flex-row expandido:gap-xxl`}

@@ -170,6 +170,8 @@ A primeira tela escolhe o desenho por `lib/ambiente.ts` (`useAmbiente`):
 
 **Recursos (B81, parte 1C, 30/11/2026).** Cada cartão de "O que o app faz" entra uma vez, quando aparece na tela (`AparecerNaTela`, 400 ms, com 80 ms entre vizinhos); sem como saber se apareceu, o conteúdo não é escondido. No computador com mouse, um brilho de 12% da cor do tema acompanha o ponteiro **atrás do texto** (`BrilhoDoMouse`). O brilho não existe no toque, com "Reduzir movimento" nem no Alto contraste.
 
+**Privacidade e faixa final (B81, parte 1D, 30/11/2026).** As três frases ("Sem CPF.", "Sem cartão do SUS.", "Exclua quando quiser.") entram uma de cada vez, com 500 ms entre elas; o leitor de tela ouve um título só. As três garantias entram em sequência e a faixa final sobe e cresce de 94% até o tamanho normal. Cada uma anima uma vez; com "Reduzir movimento" tudo já aparece pronto.
+
 No computador, o lembrete e o botão de voz que cercam a foto acompanham a rolagem devagar (paralaxe) e as ondas de voz sobem e descem; os capítulos de Para quem é ficam presos à tela e trocam a cada terço da rolagem. Tudo para com "Reduzir movimento" e no Alto contraste (os capítulos viram uma lista, sem prender a rolagem).
 
 ## 3. Componentes base
