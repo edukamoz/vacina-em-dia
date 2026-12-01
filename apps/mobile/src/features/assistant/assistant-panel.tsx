@@ -29,7 +29,7 @@ const ONDA = [14, 26, 36, 22, 30, 16, 24] as const;
  * Conteúdo da conversa com o assistente (RF06 e RF07): cabeçalho, mensagens, aviso e campo para
  * escrever ou falar, com o chatbot por regras (sem IA generativa). Cada resposta cita a fonte;
  * perguntas sobre saúde individual são encaminhadas a um profissional. A voz grava no aparelho, a
- * API transcreve com o Azure AI Speech e descarta o áudio; se o microfone não estiver disponível,
+ * API transcreve com o Google Cloud Speech-to-Text e descarta o áudio; se o microfone não estiver disponível,
  * o campo de texto continua funcionando. Mostrado dentro de `JanelaDoAssistente`.
  *
  * @param props.aoFechar - Chamada pelo botão "Fechar o assistente" do cabeçalho.

@@ -17,7 +17,7 @@ export interface LegalDocument {
  *
  * Rascunho para validação do autor antes da apresentação; não é parecer jurídico.
  */
-export const LEGAL_VERSION = '2026-11-12';
+export const LEGAL_VERSION = '2026-11-30';
 
 /** Contato para pedidos sobre dados pessoais (LGPD, art. 18). */
 export const PRIVACY_CONTACT = 'eduardokamoz@gmail.com';
@@ -123,7 +123,7 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
       titulo: 'Lembretes',
       paragrafos: [
         'Na aba Doses, o aplicativo mostra as vacinas atrasadas, as de hoje e as dos próximos 7 dias.',
-        'Se você não desligar, enviamos também um e-mail às 8h (horário de Brasília), no dia da vacina e na antecedência que você escolheu (7 dias antes, se você não escolheu; você pode marcar vários avisos para a mesma vacina), no máximo um por dia. O e-mail traz só a quantidade de vacinas, sem nome de pessoa nem de vacina. Você pode desligar esse e-mail a qualquer momento na aba Conta.',
+        'Se você não desligar, e quando o envio de e-mails estiver ativo, enviamos também um e-mail às 8h (horário de Brasília), no dia da vacina e na antecedência que você escolheu (7 dias antes, se você não escolheu; você pode marcar vários avisos para a mesma vacina), no máximo um por dia. O e-mail traz só a quantidade de vacinas, sem nome de pessoa nem de vacina. Você pode desligar esse e-mail a qualquer momento na aba Conta.',
       ],
     },
     {
@@ -146,15 +146,16 @@ export const POLITICA_DE_PRIVACIDADE: LegalDocument = {
       titulo: 'Assistente por texto e por voz',
       paragrafos: [
         'O texto das perguntas que você faz ao assistente não é gravado nem registrado. As respostas são escritas por nós, a partir de fontes oficiais; o assistente não inventa respostas.',
-        'Na busca por voz, o áudio é enviado ao serviço de reconhecimento de fala da Microsoft (Azure AI Speech) apenas para virar texto. O aplicativo não grava o áudio.',
+        'Na busca por voz, o áudio é enviado ao serviço de reconhecimento de fala do Google (Google Cloud Speech-to-Text) apenas para virar texto. O aplicativo não grava o áudio.',
+        'Segundo a documentação do Google, por padrão esse serviço não armazena o áudio nem o texto reconhecido, mas registra por um tempo informações técnicas do pedido, como o horário e o tamanho. O processamento é global: não há um país garantido.',
       ],
     },
     {
       titulo: 'Com quem compartilhamos',
       paragrafos: [
         'Não vendemos nem cedemos seus dados para outras finalidades. Usamos dois prestadores para fazer o serviço funcionar:',
-        'Microsoft Azure: hospeda o aplicativo e o banco de dados (região Brasil Sul) e faz o reconhecimento de voz.',
-        'Brevo: envia o e-mail de recuperação de senha e o e-mail de lembrete. Ele recebe só o seu endereço de e-mail e o texto da mensagem (o link de redefinição ou a quantidade de vacinas), sem nome nem outro dado.',
+        'Google Cloud: hospeda o aplicativo e o banco de dados, nos Estados Unidos (região us-central1), e faz o reconhecimento de voz. Isso quer dizer que os seus dados são guardados fora do Brasil.',
+        'Brevo: quando o envio de e-mails estiver ativo, envia o e-mail de recuperação de senha e o e-mail de lembrete. Ele recebe só o seu endereço de e-mail e o texto da mensagem (o link de redefinição ou a quantidade de vacinas), sem nome nem outro dado.',
       ],
     },
     {

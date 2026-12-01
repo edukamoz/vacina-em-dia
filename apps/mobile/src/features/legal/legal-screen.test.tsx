@@ -29,8 +29,18 @@ describe('textos legais', () => {
     const texto = POLITICA_DE_PRIVACIDADE.secoes.flatMap((s) => s.paragrafos).join(' ');
     expect(texto).toContain('CPF nem Cartão Nacional de Saúde');
     expect(texto).toContain('Brevo');
-    expect(texto).toContain('Azure');
+    expect(texto).toContain('Google Cloud');
     expect(texto).toContain(PRIVACY_CONTACT);
+  });
+
+  test('CT-APP-LG06: a política diz onde os dados ficam, para onde vai a voz e não cita a nuvem antiga', () => {
+    const texto = POLITICA_DE_PRIVACIDADE.secoes.flatMap((s) => s.paragrafos).join(' ');
+    expect(texto).toContain('nos Estados Unidos');
+    expect(texto).toContain('fora do Brasil');
+    expect(texto).toContain('Google Cloud Speech-to-Text');
+    // O envio de e-mails depende de configuração: a política não afirma que está sempre ligado.
+    expect(texto).toContain('quando o envio de e-mails estiver ativo');
+    expect(texto).not.toMatch(/Azure|Microsoft|Brasil Sul/);
   });
 
   test('CT-APP-LG05: a política cita os animais de estimação e o compartilhamento com outros responsáveis', () => {
