@@ -360,3 +360,13 @@ def test_ct_nlp_216_nenhuma_frase_do_dataset_cai_na_regra_de_editar_ou_excluir(s
         if service.chatbot._asks_to_change_a_person(frase)  # noqa: SLF001
     ]
     assert capturadas == []
+
+
+def test_ct_nlp_217_a_resposta_de_privacidade_diz_o_que_o_app_guarda_hoje(service):
+    resposta = service.chatbot.reply("o app pede cpf")
+    assert resposta.intent == "privacidade_dados"
+    for trecho in ("e-mail", "senha", "data de nascimento", "doses", "CPF", "excluir", "família"):
+        assert trecho in resposta.text, trecho
+    # O app tem login desde a ADR-014: o texto antigo dizia o contrário.
+    for antigo in ("sem login", "demonstração"):
+        assert antigo not in resposta.text, antigo

@@ -73,7 +73,7 @@
     },
     "privacidade_dados": {
       "origin": "app",
-      "text": "O aplicativo guarda só o essencial: o nome ou apelido e a data de nascimento de cada pessoa, se ela está grávida e as doses registradas. Não pedimos CPF nem Cartão Nacional de Saúde. Dados de vacinação são dados de saúde e têm cuidado especial. Você pode excluir tudo quando quiser, na aba Conta. Esta é uma versão de demonstração, sem login: não cadastre dados de pessoas reais sem autorização.",
+      "text": "O aplicativo guarda só o essencial. Da sua conta: o e-mail, a senha (embaralhada, sem como ler a original), o seu consentimento e a escolha dos lembretes; a foto de perfil é opcional. De cada pessoa: nome ou apelido, data de nascimento, se está grávida, o parentesco (se você quiser informar) e as doses. Se cadastrar um animal de estimação, guardamos o nome, a espécie e as vacinas dele. Não pedimos CPF nem Cartão Nacional de Saúde. Quem você convidar para a sua família vê e edita os dados dela. Dados de vacinação são dados de saúde e têm cuidado especial. Você pode excluir sua conta quando quiser, na aba Conta.",
       "suggestions": ["Como excluo meus dados?", "De onde vem o calendário?"]
     },
     "fonte_calendario": {
