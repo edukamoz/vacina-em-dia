@@ -54,3 +54,19 @@ A Política de privacidade (versão `2026-10-08`) ganhou a seção "Postos de sa
 - O texto é redação minha a partir dos ADRs; não foi revisado por ninguém.
 - **`TERMS_VERSION` não mudou** (`2026-10-06`), para não pedir novo consentimento a todas as contas. O termo de consentimento ainda não cita o compartilhamento com outros responsáveis; hoje o aviso aparece ao gerar o convite e ao entrar na família. Decidir se vale uma frase nova no termo (isso exige novo aceite de todos).
 - Dados de animais, em si, não são dados pessoais; o nome do animal pode, porém, identificar o dono. O texto os trata com o mesmo cuidado, por simplicidade.
+
+## Atualização de 30/11/2026: produção no Google Cloud (rascunho a validar, B03)
+
+`LEGAL_VERSION` passou a `2026-11-30`. A Política ainda descrevia a Azure, desligada em 17/11/2026 (ADR-038). Esta seção substitui as linhas da tabela acima sobre voz, hospedagem e região.
+
+| Mudança no texto | Fonte, conferida em 30/11/2026 |
+|---|---|
+| Hospedagem e banco no Google Cloud, em `us-central1` (Estados Unidos), com a frase de que os dados ficam fora do Brasil | Consulta ao projeto com `gcloud`: os três serviços do Cloud Run e o Firestore em `us-central1` |
+| Voz pelo Google Cloud Speech-to-Text; o app não grava o áudio | `apps/api/src/clients/google-speech-client.ts` |
+| Por padrão o Google não armazena áudio nem transcrição e guarda por um tempo dados técnicos do pedido; processamento global | [Registro de dados](https://docs.cloud.google.com/speech-to-text/docs/v1/data-logging) e [perguntas sobre uso de dados](https://docs.cloud.google.com/speech-to-text/docs/data-usage-faq) |
+| E-mails (lembrete e Brevo) descritos como válidos "quando o envio estiver ativo" | A API publicada não tem `BREVO_API_KEY` nem `EMAIL_SENDER_ADDRESS` |
+
+**A validar pelo autor ou por quem entende de LGPD:**
+- Guardar dados fora do Brasil é **transferência internacional** (LGPD, art. 33). Falta definir a hipótese legal que a ampara e se o consentimento precisa destacar isso. O texto só informa o fato.
+- A Política diz que uma mudança importante pede **novo consentimento**, mas o app não faz isso hoje: ele só verifica se existe um aceite, sem comparar a versão. `TERMS_VERSION` não mudou.
+- Confirmar que o projeto não aderiu ao programa opcional de registro de dados do Speech-to-Text.
