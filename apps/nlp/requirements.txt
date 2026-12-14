@@ -1,6 +1,6 @@
 # Dependências de produção (versões exatas; ver docs/tech-versions.md).
 azure-functions==2.4.0
-scikit-learn==1.9.1
+scikit-learn==1.10.0
 numpy==2.5.5
 scipy==1.18.1
 joblib==1.6.0
